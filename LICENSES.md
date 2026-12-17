@@ -1,6 +1,6 @@
 # License and provenance inventory · Phase 0
 
-This is a development inventory, not clearance to distribute a build. No candidate model is bundled. Verify the exact file and accompanying notices again before shipping. Record dependency wheels, native binaries and model terms separately.
+This is a development inventory, not clearance to distribute a build. The Phase 1 update below records the bundled derivatives. Verify the exact file and accompanying notices again before shipping. Record dependency wheels, native binaries and model terms separately.
 
 ## Candidates inspected
 
@@ -39,3 +39,7 @@ The legacy FaceMesh graph with refine_landmarks uses local wheel assets. The lik
 The legacy mesh, seeded paint, HTML mark and sample.csv are project-generated. No project-wide public license has been granted. Private reference art, test photos, comparison renders, user projects and captures stay local. No rights to redistribute reference art or train on it are assumed.
 
 Developer tools include Git, gh, uv, Node/npm, Edge, Ruff and Prettier. They are not shipped. Blender, PyTorch, trimesh, libigl, xatlas, pygltflib, meshoptimizer, pytest, Hypothesis and SSIM tooling are evaluation candidates only. Record exact releases, component licenses and notices at adoption. Keep Blender as a separate executable for interchange tests and export.
+
+## Fixed cage preview update
+
+The Phase 1 preview ships assets/master.npz derived from the pinned ICT-FaceKit Light generic neutral and MIT expression files plus only the CC0 body group of HM08 above. The bake verifies the neutral and body digests and checks for the MIT grant in each included expression. No plugin code, community wardrobe, FLAME assets, reference photos or identity OBJ collection is bundled. Retain [the ICT MIT notice](assets/ICT-LICENSE.txt). Fixed exports embed the notice in asset.copyright. Retain it alongside converted exports if software strips metadata. All hair panel layouts and the generated face, underwear and hair brush textures are authored within this project.

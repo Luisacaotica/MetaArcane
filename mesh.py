@@ -74,6 +74,14 @@ def export(meshes, bones, morphs, clip=None):
         ],
     )
 
+    if all(hasattr(mesh, "png") for mesh in meshes.values()):
+        doc["materials"] = []
+        from pathlib import Path
+
+        doc["asset"]["copyright"] = (
+            Path(__file__).parent / "assets" / "ICT-LICENSE.txt"
+        ).read_text()
+
     def put(a, kind="VEC3", dtype="f", bounds=False):
         a = np.ascontiguousarray(a, dtype=dtype)
         view = dict(buffer=0, byteOffset=len(buf), byteLength=a.nbytes)
@@ -136,6 +144,8 @@ def export(meshes, bones, morphs, clip=None):
         w[neck, 1] = np.clip((p[neck, 1] - bones["Neck"][1][1]) / 7, 0, 1)
         w[neck, 0] = 1 - w[neck, 1]
         joints[w == 0] = 0
+        if hasattr(mesh, "weights"):
+            joints, w = mesh.weights
         attrs = dict(
             POSITION=put(p * 0.01, bounds=True),
             NORMAL=put(n),
@@ -145,31 +155,43 @@ def export(meshes, bones, morphs, clip=None):
         )
         prim = dict(attributes=attrs, indices=put(f.ravel(), "SCALAR", "I"), material=0)
         data = dict(name=name, primitives=[prim])
-        if name == "Face":
-            doc["images"] = [
+        if hasattr(mesh, "png"):
+            images = doc.setdefault("images", [])
+            textures = doc.setdefault("textures", [])
+            images.append(
                 dict(bufferView=len(doc["bufferViews"]), mimeType="image/png")
-            ]
+            )
             doc["bufferViews"].append(
                 dict(buffer=0, byteOffset=len(buf), byteLength=len(mesh.png))
             )
             buf.extend(mesh.png)
             buf.extend(bytes(-len(buf) % 4))
-            doc["textures"] = [dict(source=0, sampler=0)]
-            doc["samplers"] = [dict(wrapS=33071, wrapT=33071)]
-            doc["materials"].append(
+            textures.append(dict(source=len(images) - 1, sampler=len(images) - 1))
+            doc.setdefault("samplers", []).append(
                 dict(
-                    doubleSided=True,
-                    pbrMetallicRoughness=dict(
-                        metallicFactor=0,
-                        roughnessFactor=0.82,
-                        baseColorTexture=dict(index=0),
-                    ),
+                    wrapS=33071,
+                    wrapT=33071,
+                    minFilter=9729 if name == "Face" else 9987,
+                    magFilter=9729,
                 )
             )
-            prim["material"] = 1
+            mat = dict(
+                name=name,
+                doubleSided=True,
+                pbrMetallicRoughness=dict(
+                    metallicFactor=0,
+                    roughnessFactor=0.9,
+                    baseColorTexture=dict(index=len(textures) - 1),
+                ),
+            )
+            if getattr(mesh, "masked", False):
+                mat.update(alphaMode="MASK", alphaCutoff=0.38)
+            prim["material"] = len(doc["materials"])
+            doc["materials"].append(mat)
             uv = np.full((len(p), 2), 0.004)
             uv[t == "skin"] = mesh.uv
             attrs["TEXCOORD_0"] = put(uv, "VEC2")
+        if name == "Face":
             targets = morphs(p, t)
             if clip:
                 from motion import read_clip
