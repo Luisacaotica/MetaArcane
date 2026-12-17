@@ -55,7 +55,7 @@ class Mesh:
         return p, c.clip(0, 1), f, n, t, b
 
 
-def export(meshes, bones, morphs, clip=None):
+def export(meshes, bones, morphs, clip=None, couple_jaw=False):
     buf = bytearray()
     doc = dict(
         asset=dict(version="2.0", generator="MetaArcane"),
@@ -73,6 +73,14 @@ def export(meshes, bones, morphs, clip=None):
             )
         ],
     )
+
+    if all(hasattr(mesh, "png") for mesh in meshes.values()):
+        doc["materials"] = []
+        from pathlib import Path
+
+        doc["asset"]["copyright"] = (
+            Path(__file__).parent / "assets" / "ICT-LICENSE.txt"
+        ).read_text()
 
     def put(a, kind="VEC3", dtype="f", bounds=False):
         a = np.ascontiguousarray(a, dtype=dtype)
@@ -131,7 +139,13 @@ def export(meshes, bones, morphs, clip=None):
                 joints[mask, 1] = keys.index(parent)
                 w[mask, 1] = 0.5 * np.clip(1 - dist / 10, 0, 1)
                 w[mask, 0] = 1 - w[mask, 1]
+        neck = (b == "Chest") & (p[:, 1] > bones["Neck"][1][1])
+        joints[neck, 1] = keys.index("Neck")
+        w[neck, 1] = np.clip((p[neck, 1] - bones["Neck"][1][1]) / 7, 0, 1)
+        w[neck, 0] = 1 - w[neck, 1]
         joints[w == 0] = 0
+        if hasattr(mesh, "weights"):
+            joints, w = mesh.weights
         attrs = dict(
             POSITION=put(p * 0.01, bounds=True),
             NORMAL=put(n),
@@ -141,12 +155,53 @@ def export(meshes, bones, morphs, clip=None):
         )
         prim = dict(attributes=attrs, indices=put(f.ravel(), "SCALAR", "I"), material=0)
         data = dict(name=name, primitives=[prim])
+        if hasattr(mesh, "png"):
+            images = doc.setdefault("images", [])
+            textures = doc.setdefault("textures", [])
+            images.append(
+                dict(bufferView=len(doc["bufferViews"]), mimeType="image/png")
+            )
+            doc["bufferViews"].append(
+                dict(buffer=0, byteOffset=len(buf), byteLength=len(mesh.png))
+            )
+            buf.extend(mesh.png)
+            buf.extend(bytes(-len(buf) % 4))
+            textures.append(dict(source=len(images) - 1, sampler=len(images) - 1))
+            doc.setdefault("samplers", []).append(
+                dict(
+                    wrapS=33071,
+                    wrapT=33071,
+                    minFilter=9987,
+                    magFilter=9729,
+                )
+            )
+            mat = dict(
+                name=name,
+                doubleSided=True,
+                pbrMetallicRoughness=dict(
+                    metallicFactor=0,
+                    roughnessFactor=0.9,
+                    baseColorTexture=dict(index=len(textures) - 1),
+                ),
+            )
+            if getattr(mesh, "masked", False):
+                mat.update(alphaMode="MASK", alphaCutoff=0.38)
+            prim["material"] = len(doc["materials"])
+            doc["materials"].append(mat)
+            uv = np.full((len(p), 2), 0.004)
+            uv[t == "skin"] = mesh.uv
+            attrs["TEXCOORD_0"] = put(uv, "VEC2")
         if name == "Face":
             targets = morphs(p, t)
             if clip:
                 from motion import read_clip
 
                 times, frames = read_clip(clip, list(targets))
+                if couple_jaw:
+                    names = list(targets)
+                    frames[:, names.index("jawOpen")] *= (
+                        1 - frames[:, names.index("mouthClose")]
+                    )
                 doc["animations"] = [
                     dict(
                         name="Capture",

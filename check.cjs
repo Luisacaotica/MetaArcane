@@ -42,22 +42,75 @@ const validator = require("gltf-validator");
       await (await dl).saveAs("local/" + path);
     }
     await snap("ui");
+    await page.click("#center");
+    await snap("painted");
+    await page.click("#wire");
+    await snap("quads");
+    await page.click("#wire");
+    await page.click("#checker");
+    await page.click("#full");
+    await snap("checker");
+    await page.click("#portrait");
+    await page.click("#checker");
+    await download("#obj", "bind.obj");
+    const polygons = fs
+      .readFileSync("local/bind.obj", "utf8")
+      .split("\n")
+      .filter((line) => line.startsWith("f "));
+    assert.equal(polygons.length, 61938);
+    assert(polygons.every((line) => line.split(" ").length === 5));
+    await page.click("#clay");
+    await snap("clay");
+    await page.mouse.move(845, 464);
+    await page.mouse.down();
+    await page.mouse.move(747, 464, { steps: 6 });
+    await page.mouse.up();
+    await snap("clay-side");
+    await page.click("#clay");
+    await snap("painted-side");
+    await page.click("#center");
+    if (fs.existsSync("refs")) {
+      const imgs = fs
+        .readdirSync("refs")
+        .filter((x) => x.endsWith(".jpg"))
+        .sort();
+      if (imgs.length > 17) {
+        await choose("#compare", "refs/" + imgs[17]);
+        await page.waitForSelector("#board img");
+        await snap("compare");
+        await page.click("#unpin");
+      }
+    }
     await page.click("#full");
     await snap("full");
     await page.click("#portrait");
     await page.click("text=Shock");
     await snap("shock");
     await page.click("text=Neutral");
+    await page.click("text=Motion");
+    await page.click("#rig");
+    await snap("cage-rig");
+    await page.click("#rig");
+    await page.click('nav button:has-text("Face")');
+    await download("#export", "cage-download.glb");
+    await page.selectOption("#base", "legacy");
+    await ready();
     for (let lod = 1; lod <= 2; lod++) {
       await page.selectOption("#lod", String(lod));
       await snap("lod" + lod);
+      assert.equal(await page.inputValue("#lod"), String(lod));
     }
     await page.click("text=Motion");
     assert.equal(await page.locator("[data-key]").count(), 52);
     for (const key of await page.locator("#library option").allTextContents()) {
       if (key.includes("…")) continue;
       await page.selectOption("#library", key);
-      assert(await page.locator("[data-key]").evaluateAll(els => els.some(el => +el.value > 0)), key);
+      assert(
+        await page
+          .locator("[data-key]")
+          .evaluateAll((els) => els.some((el) => +el.value > 0)),
+        key,
+      );
     }
     await page.click("#fit");
     await choose("#capture", "sample.csv");
@@ -96,6 +149,7 @@ const validator = require("gltf-validator");
     assert.equal(await page.inputValue("[data-key=Width]"), "50");
     assert.deepEqual(errors, []);
     for (const file of [
+      "cage-download.glb",
       "download.glb",
       "Vera_LOD0.glb",
       "Vera_LOD1.glb",
@@ -116,4 +170,3 @@ const validator = require("gltf-validator");
     await browser.close();
   }
 })();
-

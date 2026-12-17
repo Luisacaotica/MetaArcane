@@ -3,6 +3,7 @@ from numpy import cos, exp, pi, sin
 from scipy.interpolate import PchipInterpolator
 
 from mesh import Mesh, export, grid, rgb
+from paint import atlas
 
 
 def g(x):
@@ -18,25 +19,25 @@ def build(settings, lod=0):
     def val(key, default=50):
         return np.clip(float(settings.get(key, default)), 0, 100) / 100
 
-    skin = rgb(settings.get("skin", "ce896d"))
-    hair = rgb(settings.get("hair", "73243c"))
-    iris = rgb(settings.get("iris", "51bfae"))
+    skin = rgb(settings.get("skin", "e9b59e"))
+    hair = rgb(settings.get("hair", "254962"))
+    iris = rgb(settings.get("iris", "4d8cb4"))
     ink = rgb("211321")
     style = val("Stylize", 76)
     brush = val("Brushwork", 64)
     age = val("Wrinkles", 20)
     width = 0.84 + 0.32 * val("Width")
-    jaw = 0.72 + 0.56 * val("Jaw", 43)
+    jaw = 0.72 + 0.56 * val("Jaw", 56)
     eye = 2.45 + 1.3 * val("Spacing")
-    ew = (1.22 + 0.65 * style) * (0.72 + 0.56 * val("Eye size"))
-    eh = (0.53 + 0.39 * style) * (0.75 + 0.5 * val("Openness"))
-    tilt = val("Tilt", 65) * 0.62 - 0.22
-    brow = 1.47 + 1.1 * val("Brow height")
+    ew = (1.22 + 0.76 * style) * (0.72 + 0.56 * val("Eye size"))
+    eh = (0.5 + 0.335 * style) * (0.75 + 0.5 * val("Openness"))
+    tilt = val("Tilt", 65) * 0.72 - 0.22
+    brow = 1.18 + 1.1 * val("Brow height")
     nose = -3 - 1.8 * val("Nose length")
-    nw = 0.62 + 0.76 * val("Nose width")
+    nw = 0.62 + 0.76 * val("Nose width", 56)
     mouth = -5.6 - 1.55 * val("Mouth height")
-    mw = 1.74 + 1.42 * val("Lip width")
-    lip = 0.47 + val("Fullness", 58)
+    mw = 1.74 + 1.42 * val("Lip width", 36)
+    lip = 0.47 + val("Fullness", 72)
     height = 150 + 40 * val("Height")
     Y = height - 13
     face, body = Mesh(), Mesh()
@@ -72,12 +73,12 @@ def build(settings, lod=0):
     def sculpt(x, y):
         a = abs(x)
         return (
-            1.36 * g(x / (0.85 * nw)) * g((y + 2) / 2.65)
-            + 2.05 * g(x / (1.1 * nw)) * g((y - nose - 0.42) / 0.88)
-            + 0.82 * g((a - 1.03 * nw) / 0.55) * g((y - nose) / 0.55)
-            - 0.68 * g((a - eye) / 1.79) * g(y / 1.36)
+            1.07 * g(x / (0.85 * nw)) * g((y + 2) / 2.65)
+            + 1.31 * g(x / (1.1 * nw)) * g((y - nose - 0.42) / 0.88)
+            + 0.65 * g((a - 1.03 * nw) / 0.55) * g((y - nose) / 0.55)
+            - 0.53 * g((a - eye) / 1.79) * g(y / 1.36)
             + 0.44 * g((a - eye) / 2.3) * g((y - 1.8) / 0.81)
-            + (0.25 + val("Cheeks") * 0.86) * g((a - 4.4) / 1.74) * g((y + 2.2) / 1.7)
+            + (0.14 + val("Cheeks") * 0.51) * g((a - 4.4) / 1.74) * g((y + 2.2) / 1.7)
             + 0.86 * g(x / 2.9) * g((y - mouth) / 1.36)
             + 0.48 * g(x / 2) * g((y + 9.5) / 0.85)
             - 0.075 * age * sin(y * 10 + x * x * 0.23) * g((y - 3.95) / 1) * g(x / 4)
@@ -98,7 +99,7 @@ def build(settings, lod=0):
         + sculpt(x, y) * np.clip(cos(t) * 3, 0, 1)
     )
     a = abs(x)
-    blush = g((a - 4.55) / 2) * g((y + 2.4) / 1.4) + 0.74 * g(x / 1.6) * g(
+    blush = g((a - 4.55) / 2) * g((y + 2.4) / 1.4) + 0.52 * g(x / 1.6) * g(
         (y - nose) / 0.8
     )
     shadow = g((a - eye) / 2.15) * g((y - 0.22) / 1.66)
@@ -107,9 +108,9 @@ def build(settings, lod=0):
     ) * g(x / 1.9)
     freckles = (rng.random(x.shape) < val("Freckles", 32) * 0.27) * g((y + 2.35) / 1.05)
     tint = (
-        blush[..., None] * [0.08, -0.39, -0.36]
-        - shadow[..., None] * [0.55, 0.69, 0.54]
-        - (crease * 0.49 + freckles * 0.32)[..., None]
+        blush[..., None] * [0.08, -0.29, -0.26]
+        - shadow[..., None] * [0.37, 0.53, 0.43]
+        - (crease * 0.49 + freckles * 0.035)[..., None]
     )
     color = skin * (1 + tint * np.clip(z[..., None], 0, 1)) * paint(x, y)[..., None]
     # Angular highlights and cool occlusion on cheek and temple planes.
@@ -126,78 +127,177 @@ def build(settings, lod=0):
             - edge[..., None] * skin * [0.38, 0.25, 0.04]
         )
     )
-    face.add(x, Y + y, z, color, "skin")
+    face.png = atlas(
+        eye,
+        ew,
+        eh,
+        tilt,
+        brow,
+        nose,
+        nw,
+        mouth,
+        mw,
+        0.31 + 0.61 * brush,
+        val("Freckles", 32),
+    )
+    face.uv = (
+        np.stack(
+            [
+                0.5 + (x + np.sign(t) * np.maximum(abs(t) - 1.27, 0) * 15) / 20,
+                (12.5 - y) / 25,
+            ],
+            -1,
+        )
+        .clip(0, 1)
+        .reshape(-1, 2)
+    )
+    face.add(x, Y + y, z, color * 1.64, "skin")
     for s in [-1, 1]:
         u, v = grid(res(68), res(30))
         t = 2 * u - 1
         x = s * (eye + t * ew)
         arc = (1 - t * t) ** 0.8
-        y = tilt * t + eh * arc * (v * 1.7 - 0.72)
-        z = front(x, y) + 0.08 + 0.77 * arc * (1 - (2 * v - 1) ** 2)
-        d = np.hypot(abs(x) - eye + 0.085, y - 0.06) / (1.04 * eh)
+        y = tilt * t + eh * arc * (v * 1.7 - 0.73 - 0.103 * t)
+        z = front(x, y) + 0.08 + 0.36 * arc * (1 - (2 * v - 1) ** 2)
+        dx = x - s * (eye - 0.04) - (val("Gaze", 34) - 0.5) * ew * 1.04
+        d = np.hypot(dx, y - 0.109) / ((0.68 + 0.44 * val("Iris size", 40)) * eh)
         c = np.where(
             (d < 1)[..., None],
-            iris * (0.32 + 0.94 * g((d - 0.69) / 0.22) - 0.33 * y)[..., None],
-            rgb("f8dfcf") * (0.65 + 0.36 * arc - 0.24 * v)[..., None],
+            iris
+            * (
+                0.28
+                + 1.23 * g((d - 0.69) / 0.22)
+                - 1.07 * y
+                + 0.18 * sin(33 * np.arctan2(y - 0.109, dx))
+            )[..., None],
+            rgb("f8dfcf") * (0.64 + 0.59 * arc - 0.28 * v**2)[..., None],
         )
-        c = np.where(((d < 0.46) | ((d > 0.88) & (d < 1.04)))[..., None], ink, c)
-        c = np.where(
-            (np.hypot(x - s * (eye - 0.085) + 0.23, y - 0.36) < 0.153)[..., None], 1, c
-        )
+        c = np.where(((d < 0.62) | ((d > 0.88) & (d < 1.04)))[..., None], ink, c)
+        c = np.where((np.hypot(dx + 0.23, y - 0.36) < 0.153)[..., None], 1, c)
+        c *= (1 - 0.38 * g((v - 1) / 0.25))[..., None]
+        c += (0.75 * g((dx - 0.27) / 0.085) * g((y + 0.23) / 0.044))[..., None]
         face.add(x, Y + y, z, c, "eye", flip=s < 0)
         for edge in [-1, 1]:
             u, v = grid(res(48), 5)
             t = 2 * u - 1
             x = s * (eye + t * ew)
-            y = tilt * t + eh * (1 - t * t) ** 0.8 * (0.98 if edge > 0 else -0.72)
-            thick = (0.105 + 0.28 * u if edge > 0 else 0.056) * sin(pi * u) ** 0.45
+            y = tilt * t + eh * (1 - t * t) ** 0.8 * (
+                (0.98 if edge > 0 else -0.73) - 0.103 * t
+            )
+            thick = (0.205 + 0.36 * u if edge > 0 else 0.13) * sin(pi * u) ** 0.45
             y += edge * (v - 0.15) * thick
             face.add(
                 x,
                 Y + y,
-                front(x, y) + 0.13,
+                front(x, y) + 0.17,
                 ink if edge > 0 else rgb("66323a"),
                 "eye",
                 flip=s * edge < 0,
             )
+        u, v = grid(res(48), 5)
+        t = u * 2 - 1
+        x = s * (eye + t * ew)
+        y = (
+            tilt * t
+            + eh * (1 - t * t) ** 0.8 * (0.98 - 0.103 * t)
+            + (0.19 + 0.39 * u) * sin(pi * u) ** 0.45
+        )
+        y += 0.083 * v * sin(pi * u)
+        face.add(x, Y + y, front(x, y) + 0.075, rgb("532733"), "crease", flip=s < 0)
+        y = (
+            tilt * t
+            + eh * (1 - t * t) ** 0.8 * (-0.73 - 0.103 * t)
+            - (0.14 + 0.096 * v) * sin(pi * u)
+        )
+        face.add(x, Y + y, front(x, y) + 0.091, skin * 0.76, "rim", flip=s > 0)
+        for j in range(4):
+            u, v = grid(8, 3)
+            h = 0.51 + j * 0.119
+            x = s * (eye + h * ew + 0.51 * u)
+            y = (
+                tilt * h
+                + eh * (1 - h * h) ** 0.8 * (0.98 - 0.103 * h)
+                + 0.08
+                + 0.36 * u * u
+                + 0.12 * v * (1 - u)
+            )
+            face.add(x, Y + y, front(x, y) + 0.19, ink, "lash", flip=s < 0)
+        # Outer lash flick and fine lower lid waterline.
+        u, v = grid(res(18), 4)
+        x = s * (eye + ew * (0.56 + 0.86 * u))
+        y = tilt + 0.59 * eh + 0.16 * u - 0.36 * sin(pi * u) + v * 0.245 * (1 - u)
+        face.add(x, Y + y, front(x, y) + 0.18, ink, "lash", flip=s < 0)
         u, v = grid(res(38), 6)
-        x = s * (eye - 1.82 + 4.14 * u)
+        x = s * (eye - 2.08 + 4.68 * u)
         y = (
             brow
-            + 0.58 * u
-            - 0.89 * np.maximum(0, (u - 0.67) * 3)
-            + (0.62 + 0.25 * style)
+            + 1.12 * u
+            - 1.45 * np.maximum(0, (u - 0.67) * 3)
+            + (0.69 + 0.32 * style)
             * (v - 0.5)
             * (1 - u**2)
-            * (0.65 + 0.35 * sin(pi * u))
+            * (0.71 + 0.29 * sin(pi * u))
+            + 0.12 * s * u
         )
-        face.add(x, Y + y, front(x, y) + 0.11, ink + 0.11 * hair, "brow", flip=s < 0)
+        x += s * (0.23 * (1 - v) * g(u / 0.15) + 0.026 * sin(47 * u + v * 3))
+        strands = 0.78 + 0.22 * sin(43 * u - v * 3) + 0.25 * v
+        face.add(
+            x,
+            Y + y,
+            front(x, y) + 0.11,
+            (ink + [0.025, 0.008, 0.002]) * strands[..., None],
+            "brow",
+            flip=s < 0,
+        )
+        for i in range(6):
+            u, v = grid(res(12), 3)
+            x = s * (
+                eye - 2.15 + i * 0.113 + (0.25 + 0.05 * i) * u + 0.065 * v * (1 - u)
+            )
+            y = brow - 0.26 + 0.62 * u + 0.13 * sin(pi * u) + 0.067 * i
+            face.add(x, Y + y, front(x, y) + 0.13, ink, "brow", flip=s > 0)
+        u, v = grid(res(38), 6)
         x = s * nw * (0.46 + 0.84 * u)
-        y = nose - 0.24 + 0.14 * sin(u * pi) + 0.185 * (v - 0.5) * sin(pi * u)
+        y = nose - 0.24 + 0.21 * sin(u * pi) + 0.237 * (v - 0.5) * sin(pi * u)
         face.add(x, Y + y, front(x, y) + 0.055, rgb("58232a"), "nose", flip=s < 0)
     for k in [-1, 0, 1]:
         u, v = grid(res(60), res(12))
         t = u * 2 - 1
         x = mw * t
         arc = 1 - t * t
-        line = mouth + 0.12 * t * t - 0.063 * cos(t * 2 * pi)
+        line = mouth + 0.036 * t * t - 0.095 * cos(t * 2 * pi)
         y = line + arc * (
             0.057 * (2 * v - 1)
             if not k
             else k
             * (
                 0.05
-                + lip * v * (0.62 if k < 0 else 0.47 + 0.22 * g((abs(t) - 0.32) / 0.17))
+                + lip * v * (0.74 if k < 0 else 0.48 + 0.22 * g((abs(t) - 0.32) / 0.17))
             )
         )
         c = (
-            rgb(["30101f", "963448", "ce5963"][k])
+            rgb(["341526", "8a3a40", "c77172"][k])
             * (0.77 + 0.26 * v + 0.17 * sin(pi * v))[..., None]
         )
+        if k:
+            fold = np.sin(t * 38 + np.sin(t * 17) + 2 * v)
+            c *= (0.74 + 0.19 * v + 0.19 * sin(pi * v) + 0.12 * fold - 0.22 * abs(t))[
+                ..., None
+            ]
+            c += (
+                (0.16 if k > 0 else 0.49)
+                * g((v - 0.52 + 0.12 * fold) / 0.19)
+                * g((t + 0.19) / 0.35)
+            )[..., None] * [1, 0.53, 0.38]
+            c += (
+                0.19
+                * (g((abs(t) - 0.29) / 0.18) * g((v - 0.88) / 0.12))[..., None]
+                * [1, 0.48, 0.39]
+            )
         face.add(
             x,
             Y + y,
-            front(x, y) + 0.08 + arc * (0.61 - 0.47 * v * v if k else 0.43),
+            front(x, y) + 0.08 + arc * (0.49 - 0.33 * v * v if k else 0.43),
             c,
             ["seam", "upper", "lower"][k],
             flip=k < 0,
@@ -224,31 +324,127 @@ def build(settings, lod=0):
             x + w * sin(t),
             Y + y,
             z + r * cos(t),
-            color * paint(x + w * sin(t), y)[..., None],
+            color
+            * paint(x + w * sin(t), y)[..., None]
+            * (
+                1
+                - 0.49 * g((y + 9) / 4.9)
+                - 0.19 * g((y + 15) / 3) * g((abs(sin(t)) - 0.68) / 0.18)
+            )[..., None]
+            if bone == "Neck"
+            else color * paint(x + w * sin(t), y)[..., None],
             bone=bone,
             flip=rows[-1][1] < rows[0][1],
         )
 
+    # Curved helix, concha, and inner ridge, with a closed back.
     for s in (-1, 1):
+        u, v = grid(res(54), res(36))
+        t = 2 * pi * u
+        radius = sin(v * pi)
+        y = -1 + 2.48 * radius * cos(t)
+        x = (
+            s
+            * width
+            * (7.84 + 0.21 * (y + 1) + 1.1 * radius * sin(t) * (0.93 + 0.1 * cos(t)))
+        )
+        rim = g((radius - 0.82) / 0.107)
+        ridge = g((radius - 0.51 - 0.14 * sin(t)) / 0.113)
+        z = (
+            1.14
+            + 1.12 * cos(v * pi)
+            + np.where(v < 0.5, 0.63 * rim + 0.37 * ridge - 0.32 * g(radius / 0.47), 0)
+        )
+        shade = (
+            0.39
+            + 0.61 * rim
+            + 0.31 * ridge
+            + 0.12 * cos(t)
+            + 0.47 * g((y + 2.84) / 0.8)
+        )
+        c = skin * (shade[..., None] * [1, 0.83, 0.75] + [0.06, 0.023, 0.015])
+        body.add(x, Y + y, z, c, flip=s < 0)
         tube(
             [
-                (s * 7 * width, -4, 0, 0.1, 0.2),
-                (s * 7.53 * width, -2, 0, 1, 1.12),
-                (s * 7.72 * width, 0.9, -0.3, 1, 1.12),
-                (s * 7.4 * width, 1.6, 0, 0.1, 0.2),
+                (s * 7.26 * width, -2.69, 1.86, 0.11, 0.14),
+                (s * 7.47 * width, -1.56, 2.15, 0.35, 0.31),
+                (s * 7.32 * width, -0.98, 1.99, 0.06, 0.07),
             ],
-            skin * 0.9,
+            skin * 0.74,
+            n=14,
+            m=10,
         )
-        tube(
+
+    def torso(shoulder, waist):
+        rows = np.array(
             [
-                (s * 7.64 * width, -2, 1, 0.06, 0.06),
-                (s * 7.85 * width, -0.55, 1, 0.47, 0.32),
-                (s * 7.73 * width, 0.65, 1, 0.13, 0.1),
-            ],
-            skin * 0.39,
+                [-42, waist + 1, 8, 0],
+                [-29, shoulder * 0.88, 9.5, 0],
+                [-23, shoulder + 1.05, 8, 0],
+                [-20, shoulder + 0.2, 7, -0.32],
+                [-18, shoulder * 0.68, 6, -0.72],
+                [-16, 6.7, 5.2, -0.91],
+                [-14, 4.73, 4.6, -1],
+                [-11, 4.35, 4.46, -0.84],
+                [-6, 4.86, 5, -0.75],
+            ]
         )
-    add_hair(body, settings.get("cut", "Sweep"), hair, width, Y, q)
-    add_body(bones, tube, skin, val, Y)
+        profile = PchipInterpolator(rows[:, 0], rows[:, 1:])
+
+        def shell(t, y):
+            w, r, o = np.moveaxis(profile(y), -1, 0)
+            x = w * sin(t)
+            a = abs(x)
+            collar = y + 21.82 - 0.21 * a + 0.27 * cos(a * 0.53)
+            clav = g(collar / 0.45) * g((a - 6) / 7)
+            tendon = g((a - 2.37 - 0.28 * (y + 16)) / 0.67) * g((y + 14) / 5)
+            z = (
+                o
+                + r * cos(t)
+                + (0.38 * clav + 0.31 * tendon - 0.31 * g(x / 1.25) * g((y + 20) / 2))
+                * np.maximum(0, cos(t))
+            )
+            return x, z, clav, tendon, collar
+
+        u, v = grid(res(112), res(82))
+        t = (u - 0.5) * pi * 2
+        y = -42 + 36 * v
+        x, z, clav, tendon, collar = shell(t, y)
+        shade = (
+            1
+            - 0.56 * g((y + 9) / 5.8)
+            - 0.26 * g((collar + 0.52) / 0.54) * g((abs(x) - 6) / 6)
+            + 0.21 * clav
+            + 0.1 * tendon
+        )
+        shade -= 0.19 * g(x / 1.65) * g((y + 19) / 3) + 0.16 * g(
+            (abs(x) - 3.6) / 1.5
+        ) * g((y + 16) / 3)
+        body.add(x, Y + y, z, skin * (shade * paint(x, y))[..., None], bone="Chest")
+        for s in [-1, 1]:
+            # Follow front and back over the shoulder instead of intersecting cylinders.
+            u, v = grid(res(12), res(64))
+            target = shoulder * 0.55 + (u - 0.5) * 2.39
+            low = np.interp(target, rows[5:2:-1, 1], rows[5:2:-1, 0])
+            for side in (-1, 1):
+                y = -28 + (low + 28) * v
+                w = profile(y)[..., 0]
+                t = np.arcsin(np.minimum(1, target / w))
+                t = np.where(v == 1, pi / 2, t)
+                if side < 0:
+                    t = pi - t
+                x, z, *_ = shell(t, y)
+                body.add(
+                    s * (x + 0.095),
+                    Y + y + 0.09 * v,
+                    z + 0.095 * cos(t),
+                    rgb("14131d") * (0.78 + 0.44 * sin(u * pi))[..., None],
+                    bone="Chest",
+                    flip=s * side < 0,
+                )
+
+    add_hair(body, settings.get("cut", "Sweep"), hair, width, Y, q, shape)
+    add_body(bones, tube, skin, val, Y, torso)
     return export(
         {"Face": face, "Form": body},
         bones,
@@ -257,133 +453,303 @@ def build(settings, lod=0):
     )
 
 
-def add_hair(body, cut, hair, width, Y, q):
+def add_hair(body, cut, hair, width, Y, q, shape):
     if cut == "Bare":
         return
     u, v = grid(int(90 * q), int(40 * q))
     t = (u - 0.5) * 2 * pi
-    phi = 0.001 + v * (1.66 - 0.66 * cos(t))
-    x = 8.42 * width * sin(t) * sin(phi)
-    y = 13.3 * cos(phi)
-    z = 10.4 * cos(t) * sin(phi) - 0.44
-    c = hair * (0.54 + 0.14 * sin(37 * t + phi) + 0.18 * sin(13 * t))[..., None]
-    body.add(x, Y + y, z, c)
+    line = (
+        6.8
+        - 6.47 * (1 - cos(t))
+        - 0.59 * g((t - 0.22) / 0.128)
+        + 0.29 * sin(8 * t)
+        + 0.09 * sin(43 * t)
+    )
+    y = 11.95 - (11.95 - line) * v
+    w, r, o = shape(y)
+    lift = 0.12 + 0.75 * (1 - v)
+    x = (w + lift) * sin(t)
+    z = o + (r + lift) * np.sign(cos(t)) * abs(cos(t)) ** 0.78
+    grain = sin(58 * t + 9 * v) + sin(27 * t + 6 * v)
+    c = hair * (0.43 + 0.115 * grain + 0.27 * g((v - 0.95) / 0.19))[..., None]
+    body.add(x, Y + y, z, c, flip=True)
+    from scipy.interpolate import CubicSpline
 
-    def lock(path, r, shade):
-        u, v = grid(max(6, int(14 * q)), int(32 * q))
-        p = PchipInterpolator(np.linspace(0, 1, len(path)), path)
+    rng = np.random.default_rng(48)
+
+    def unit(vec):
+        return vec / np.maximum(1e-7, np.linalg.norm(vec, axis=-1, keepdims=True))
+
+    def lock(path, radius, depth, shade, detail=False):
+        phase = rng.uniform(-pi, pi)
+        pts = np.array(path, float)
+        p = CubicSpline(np.linspace(0, 1, len(pts)), pts, bc_type="natural")
+        u, v = grid(
+            max(4, round((46 if detail else 5 if radius < 0.15 else 14) * q)),
+            max(10, round((38 if detail else 26) * q)),
+        )
+        angle = (u - 0.5) * 2 * pi
         mid = p(v)
-        tangent = p.derivative()(v)
-
-        def unit(vec):
-            return vec / np.maximum(1e-7, np.linalg.norm(vec, axis=2, keepdims=True))
-
+        tangent = unit(p.derivative()(v))
         right = unit(np.cross(tangent, [0, 0, 1]))
         normal = unit(np.cross(right, tangent))
-        a = u * 2 * pi
-        rad = r * (0.11 + sin(pi * v) ** 0.71) * (1 - v**4)
+        flow = angle + 0.16 * sin(v * 5 + phase) + 0.21 * v
+        strand = (
+            0.5 * sin(flow * 9 + phase)
+            + 0.31 * cos(flow * 17 - 2 * v)
+            + 0.19 * sin(26 * flow + 2 * v)
+        )
+        w = (0.10 + 0.94 * np.maximum(0, sin(v * pi)) ** 0.64) * (1 - v**5)
+        w *= 1 + 0.083 * strand
         xyz = (
             mid
-            + right * (rad * cos(a))[..., None]
-            + normal * (0.62 * rad * sin(a))[..., None]
+            + right * (w * radius * sin(angle))[..., None]
+            + normal * (w * depth * cos(angle))[..., None]
         )
         x, y, z = np.moveaxis(xyz, -1, 0)
-        light = (
-            0.78
-            + 0.33 * sin(a * 3 + v * 2)
-            + 0.21 * cos(a * 7)
-            + 0.76 * g((v - 0.42 + 0.06 * cos(a * 4)) / 0.073)
-            + 0.56 * g((u - 0.29) / 0.046)
+        sheen = g((v - 0.31 - 0.06 * sin(flow * 2 + phase) - strand * 0.04) / 0.091)
+        sheen += 0.45 * g((v - 0.72 + 0.042 * sin(flow * 4)) / 0.049)
+        pigment = (
+            0.56 + 0.71 * strand + 0.38 * cos(3 * flow + phase) + 2.04 * sheen
         ) * shade
-        body.add(
-            x * width, Y + y, z, hair * light[..., None] + 0.012 * light[..., None]
+        c = (
+            hair * pigment[..., None]
+            + np.array([0.033, 0.067, 0.094])
+            * (sheen * np.maximum(0, strand + 0.39))[:, :, None]
         )
-        # Fine painted streak following the front-facing ridge of each lock.
-        u, v = grid(3, int(23 * q))
-        v = 0.17 + 0.69 * v
-        mid = p(v)
-        tangent = p.derivative()(v)
-        right = unit(np.cross(tangent, [0, 0, 1]))
-        normal = unit(np.cross(right, tangent))
-        a = (
-            pi * 0.48
-            + 0.21 * sin(v * 5)
-            + 0.11 * (2 * u - 1) * sin((v - 0.17) * pi / 0.69)
-        )
-        rad = r * (0.11 + sin(pi * v) ** 0.71) * (1 - v**4)
-        xyz = (
-            mid
-            + right * (rad * cos(a))[..., None]
-            + normal * (0.637 * rad * sin(a))[..., None]
-        )
-        x, y, z = np.moveaxis(xyz, -1, 0)
-        body.add(
-            x * width,
-            Y + y,
-            z,
-            (hair + 0.022) * (shade * (1.45 + 0.78 * g((v - 0.42) / 0.09)))[..., None],
-        )
+        if detail:
+            band = g(
+                (v - 0.36 - 0.074 * cos(3 * flow + phase) - 0.055 * strand) / 0.069
+            )
+            c += (np.floor(4 * band) / 4)[..., None] * [0.034, 0.069, 0.088]
+            c *= np.clip(1 + 0.12 * np.sign(sin(flow * 21 + v * 3)), 0, 1.2)[..., None]
+        body.add(x * width, Y + y, z, c)
+        if not detail or q < 0.5:
+            return
+        for j in range(8):
+            u, v = grid(2, max(10, int(38 * q)))
+            v = 0.05 + 0.93 * v
+            d = unit(p.derivative()(v))
+            r = unit(np.cross(d, [0, 0, 1]))
+            n = unit(np.cross(r, d))
+            a = -1.38 + 0.39 * j + 0.11 * sin(v * 6 + phase) + rng.uniform(-0.12, 0.12)
+            a += (u - 0.5) * rng.uniform(0.021, 0.084)
+            w = (0.11 + 0.99 * np.maximum(0, sin(v * pi)) ** 0.64) * (1 - v**5)
+            xyz = (
+                p(v)
+                + r * (w * radius * sin(a))[..., None]
+                + n * (w * depth * cos(a))[..., None]
+            )
+            x, y, z = np.moveaxis(xyz, -1, 0)
+            body.add(
+                x * width,
+                Y + y,
+                z,
+                (hair + 0.016) * shade * rng.choice([0.32, 1.7, 2.2]),
+            )
 
     for s in [-1, 1]:
-        for i in range(10):
-            a = i * 0.237 + 1.01
-            L = (21 if cut == "Long" else 8 if cut == "Sweep" else 4) + 2 * sin(i * 4)
-            h = sin(a) * s
-            k = cos(a)
+        for i in range(8):
+            a = i * 0.293 + 1.14 + (0.58 if s > 0 and cut == "Sweep" else 0)
+            L = (21 if cut == "Long" else 6 if cut == "Sweep" else 4) + rng.uniform(
+                -2, 2
+            )
+            h, k = sin(a) * s, cos(a)
             lock(
                 [
-                    (1, 12, -1),
-                    (7 * h, 9, 8 * k - 1),
-                    (8.2 * h, 3, 9.6 * k - 1),
-                    (8.6 * h, -L * 0.38, 9 * k - 1),
-                    (7.9 * h + s, -L, 7 * k - 1),
+                    (1, 11, 0),
+                    (6 * h, 9, 8 * k - 2),
+                    (8.1 * h, 3, 9 * k - 1),
+                    (8.2 * h, -L * 0.44, 9 * k - 2),
+                    (6.4 * h + s, -L, 7 * k - 2),
                 ],
-                1.74,
-                0.58 + i % 3 * 0.19,
+                2.52,
+                1.82,
+                0.36 + i % 3 * 0.13,
             )
-    for i in range(7):
-        j = i / 6
+    lock(
+        [(1.9, 6.5, 7.6), (2.72, 9.1, 7), (4.3, 10.6, 3.4), (5.8, 8.8, -3), (7, 2, -5)],
+        2.48,
+        1.9,
+        0.86,
+        True,
+    )
+    lock(
+        [
+            (1.9, 6.42, 7.6),
+            (2.72, 7.9, 8.1),
+            (5.83, 7.35, 6.82),
+            (7.35, 4.1, 4.45),
+            (7.56, 0.15, 1.23),
+        ],
+        0.62,
+        0.48,
+        0.92,
+        True,
+    )
+    lock(
+        [
+            (1.8, 6.1, 7.7),
+            (-1, 8.1, 9.65),
+            (-5.4, 6.5, 9.76),
+            (-6.78, 2.72, 9.11),
+            (-6.35, -3.3, 8.26),
+        ],
+        0.47,
+        0.29,
+        1.1,
+    )
+    lock(
+        [
+            (1.74, 6.27, 7.73),
+            (-0.54, 7.84, 8.99),
+            (-4.76, 6.12, 9.16),
+            (-6.61, 2.8, 8.84),
+            (-6.46, -0.87, 8.56),
+        ],
+        0.36,
+        0.27,
+        0.89,
+    )
+    lock(
+        [(2.01, 6.49, 7.82), (4.53, 6.5, 7.89), (6.38, 4.07, 6.47), (6.9, 0.36, 5.12)],
+        0.34,
+        0.21,
+        1.24,
+    )
+    # Silhouette, swept fringe, then loose flyaways.
+    lock(
+        [(2, 7, 7), (-2, 11.9, 4), (-7, 9, 2), (-8.4, 3, 1), (-7.55, -4, 2)],
+        3.1,
+        2.54,
+        0.64,
+        True,
+    )
+    lock(
+        [(2.7, 7.1, 7), (-1, 10.8, 8), (-6.8, 7.1, 7), (-8.1, 0.1, 5), (-7.2, -7.9, 4)],
+        2.49,
+        1.82,
+        0.91,
+        True,
+    )
+    lock(
+        [
+            (1.7, 6.9, 7.6),
+            (-1.45, 9.3, 9.35),
+            (-5.4, 6.1, 9.25),
+            (-6.34, 0.8, 8.1),
+            (-5.35, -6.6, 8.5),
+            (-4.39, -10.74, 7.95),
+        ],
+        1.61,
+        0.76,
+        1.18,
+        True,
+    )
+    lock(
+        [
+            (1.6, 6.4, 7.5),
+            (0.1, 7.85, 9.2),
+            (-3, 7.8, 10),
+            (-5.37, 5, 9.4),
+            (-5.9, 1.9, 8.6),
+        ],
+        0.31,
+        0.19,
+        0.81,
+    )
+    lock(
+        [(2, 7.5, 7.7), (-0.3, 7.79, 9), (-2, 6.5, 9.85), (-3.4, 3.26, 9.88)],
+        0.116,
+        0.08,
+        0.61,
+    )
+    lock(
+        [(2, 7, 6), (4, 10, 3.2), (7.76, 6.5, 2.4), (7.7, 3, -1.2), (7.39, 1, -3)],
+        2.53,
+        2,
+        0.75,
+        True,
+    )
+    lock(
+        [
+            (1.5, 6.85, 7.05),
+            (4.1, 8.2, 7.72),
+            (6.8, 6.1, 5.8),
+            (7.5, 2.3, 3.4),
+            (7.54, 0.51, 1.85),
+        ],
+        1.24,
+        1,
+        1,
+        True,
+    )
+    lock(
+        [(1.6, 6.9, 7.2), (4.1, 7.2, 8.2), (6.2, 5, 7.1), (6.42, 2.75, 6.7)],
+        0.22,
+        0.12,
+        0.61,
+    )
+    lock(
+        [
+            (1.51, 6.54, 7.01),
+            (-3.28, 9.04, 9.51),
+            (-6.1, 3.72, 9.46),
+            (-6.37, -3, 8.92),
+            (-4.65, -10.05, 7.95),
+            (-4.04, -8.69, 7.42),
+        ],
+        0.21,
+        0.135,
+        0.89,
+    )
+    for j in range(7):
         lock(
             [
-                (3 - j, 10, 4 - j * 6),
-                (1 - j * 3, 11 + j * 2, 7 - j * 4),
-                (-3 - j * 3, 6.4 + j * 4, 10 - j * 4),
-                (-6.5 - j * 2, 3 + j * 3, 7.6 - j * 5),
-                (-5.75 - j * 3, -6 + j * 7, 7 - j * 6),
+                (1.65, 6.3, 7.43),
+                (-1.7, 10.7, 7.8),
+                (-6.78, 8.1 + j * 0.66, 6),
+                (-9.92 - j * 0.13, 5.8, 4),
+                (-10 + j * 0.5, 1.6, 4),
             ],
-            1.32 + 0.53 * j,
-            1.65 - 0.73 * j,
+            0.034,
+            0.036,
+            0.92,
         )
-    for i in range(5):
+    lock(
+        [
+            (1.6, 6.3, 7.96),
+            (-2.4, 8.7, 10),
+            (-4.6, 4.5, 9.1),
+            (-5.17, 0.35, 9.26),
+            (-4.91, -3.7, 9.2),
+        ],
+        0.071,
+        0.064,
+        1.23,
+    )
+    for i in range(12):
+        f = i / 11
         lock(
             [
-                (2, 10, 4 - i),
-                (4, 10 + i * 0.39, 7 - i),
-                (6 + i * 0.45, 6, 7 - i * 1.4),
-                (7 + i * 0.5, -3 + i, 4 - i),
+                (1.72, 7, 7.41),
+                (-1 - f * 3, 10 + 2 * f + sin(i), 9 - f * 5),
+                (-6 - f * 3, 7 + sin(i) * 2, 9 - 5 * f),
+                (-6.8 - 2 * f, -1 + cos(i), 9 - f * 6),
+                (-5.5 - f * 4, -6 + 3 * sin(i), 8 - f * 6),
             ],
-            1.14,
-            1.2 - i * 0.13,
+            rng.uniform(0.025, 0.082),
+            0.046,
+            rng.uniform(0.36, 1.77),
         )
 
 
-def add_body(bones, tube, skin, val, Y):
+def add_body(bones, tube, skin, val, Y, torso):
     shoulder = 14 + 8 * val("Shoulders")
     hip = 12 + 6 * val("Hips")
     waist = 8 + 6 * val("Waist")
     black = rgb("201e2a")
-    tube([(0, -6, -1, 4.4, 5), (0, -15, -1, 4.55, 5), (0, -20, -1, 7, 6)], skin, "Neck")
-    tube(
-        [
-            (0, -16, -1, 4.8, 5),
-            (0, -19, -1, shoulder * 0.91, 6),
-            (0, -22, 0, shoulder + 1, 8),
-            (0, -29, 0, shoulder * 0.88, 9.5),
-            (0, -42, 0, waist + 1, 8),
-        ],
-        skin,
-        "Chest",
-    )
+    torso(shoulder, waist)
     tube(
         [
             (0, -38, 0, waist + 2, 8),
@@ -426,15 +792,6 @@ def add_body(bones, tube, skin, val, Y):
             tube(rows, c, key)
             return key
 
-        tube(
-            [
-                (s * a * 0.51, -17.45, -1, 1.37, 6.2),
-                (s * a * 0.55, -23, 0, 1.45, 8.65),
-                (s * a * 0.55, -29, 0, 1.4, 9),
-            ],
-            black,
-            "Chest",
-        )
         arm = limb(
             "UpperArm",
             "Chest",
@@ -533,7 +890,7 @@ def expressions(p, t, Y, eye, mouth, mw, tilt, ew, age):
     jaw = np.where(lips, low, jaw)
     seam = t == "seam"
     span = np.clip(1 - (x / mw) ** 2, 0, 1)
-    center = mouth + 0.12 * (x / mw) ** 2 - 0.063 * cos(x / mw * 2 * pi)
+    center = mouth + 0.036 * (x / mw) ** 2 - 0.095 * cos(x / mw * 2 * pi)
     jaw[seam] = np.clip(
         (center[seam] - y[seam]) / (0.114 * span[seam] + 1e-7) + 0.5, 0, 1
     )
@@ -599,7 +956,9 @@ def expressions(p, t, Y, eye, mouth, mw, tilt, ew, age):
         add("browOuterUp" + side, brow * np.clip((a - 1) / 3, 0, 1), 0, 1, wrinkle * 7)
         lid = mask * (t == "eye")
         off = y - tilt * (a - eye) / ew
-        add("eyeBlink" + side, lid, 0, -off * 0.986, -0.02)
+        add(
+            "eyeBlink" + side, lid + mask * (t == "lash") * 0.87, 0, -off * 0.986, -0.02
+        )
         add("eyeSquint" + side, lid, 0, -off * 0.57 + 0.14)
         add("eyeWide" + side, lid, 0, 0.46 * off, 0.05)
         for name, dx, dy in [

@@ -1,6 +1,8 @@
 # MetaArcane
 
-A local Windows character studio prototype. Python and NumPy build a procedural character. Three.js previews the exact GLB the export button downloads. All faces, hair, colors and clothing are generated from curves, grids and displacement functions. No supplied artwork or portrait is packaged.
+**Fixed cage preview** — The default model uses a fixed quad skin built from the ICT Light head and HM08 body. The top-right selector switches to the legacy prototype for comparison. The hexagon on the right toggles clay shading and hides painted hair cards. It has no effect on exports.
+
+Read [DECISIONS.md](DECISIONS.md), [STYLE.md](STYLE.md), [LICENSES.md](LICENSES.md) and [TASKS.md](TASKS.md). Keep the [ICT notice](assets/ICT-LICENSE.txt) with distributed assets. No supplied art or test portrait is packaged.
 
 ## Start
 
@@ -17,24 +19,30 @@ npm ci
 
 Use a recent WebGL 2 browser on desktop. The browser uses hardware acceleration when available. Mesh generation and MediaPipe landmarks run on CPU. No CUDA runtime is required. The server binds to loopback. Portrait files go to that local process, which returns numeric controls. Project JSON stores controls, expression weights, name and any imported CSV. Treat it as personal data.
 
+## Inspect the fixed cage
+
+The grid button shows the true quad edges over the animated surface. The four-square button shows a UV checker. Both hide hair to expose the head and neck. Switch to Full to inspect the arms and legs. Cage OBJ writes the unrigged bind geometry and corner UVs in metres, with separate Shell and Details groups. It omits materials, clothing paint, hair, weights and motion. Use GLB for the dressed character, skeleton and expressions. GLB triangulates each quad for rendering.
+
+[Export checks](qa/README.md), [pose stress tests](rig_checks/README.md) and [private model inspection](inspection/README.md) describe the independent tools. The reference files and generated comparisons stay local.
+
 ## Make a character
 
 1. Under Face, choose **Fit from portrait** for one clear, centered, neutral frontal face under 20 MB. This sets Stylize to zero. Raise it for bigger eyes and stronger brows. Adjust the other controls manually. The fit estimates nine proportions. Hair, skin, gaze, profile and identity are not reconstructed.
 2. Choose Body, Hair and Paint. The black top and shorts remain part of the mesh. Drag to orbit, right-drag to pan and scroll to zoom. Use the camera icon for a transparent PNG.
 3. Preview six dock poses or use Motion for twenty more poses and 52 individually adjustable ARKit-style channels. The rig test moves the head and left arm. It is a preview only.
 4. Import **sample.csv** in Motion to test an animated export. The first column contains increasing numeric seconds, and remaining columns use channel names such as jawOpen and eyeBlinkLeft. Values are clamped to 0–1. Missing channels default to zero. Maximum 18,000 frames. Convert timecodes to seconds first.
-5. Save the editable JSON separately. Export one GLB for each desired LOD. GLBs use metres, Y up, linear vertex colors, a 17-joint skeleton, two skinned meshes, and 52 position targets on Face. An attached CSV becomes a looping preview and one Capture animation track in the file. Manual preview poses are stored in JSON and do not change the GLB rest pose. Remove the clip for an unanimated rig.
+5. Save the editable JSON separately. The fixed cage exports a single resolution. Legacy mode retains three LODs. GLBs use metres, Y up, linear vertex colors, a 17-joint skeleton, skinned geometry, and 52 position targets on Face. An attached CSV becomes a looping preview and one Capture animation track in the file. Manual preview poses are stored in JSON and do not change the GLB rest pose. Remove the clip for an unanimated rig.
 
 ## Scope
 
-The current assets are for prototyping. The body uses overlapping surfaces with simplified hands, feet, joints and clothing. Some angles and extreme combinations reveal gaps or intersections. Eyes and lips are deforming surface patches, so extreme gaze and mouth shapes can stretch. Wrinkles use surface displacement. Painted color is stored per vertex. There is no UV atlas, texture baking, live camera capture, finger rig, body motion retargeting or engine-specific humanoid setup. See [TASKS.md](TASKS.md) for release criteria.
+The welded skin, 17-joint weighting and 52 motion channels are a preview. The clothing is baked on the surface. The fixed atlas uses split UVs with welded shading normals. Global overlap, texel density at seams and extreme expression combinations still require review. Eyelids, nostrils, fingers, the tongue and shoulder motion still require review. The legacy portrait fitter provides approximate proportions. There is no FBX, webcam, full body retargeting, production LOD set or performance certification yet.
 
 ## Reproduce tests
 
 With the server running, run the commands below from a second PowerShell window. The browser tests use Microsoft Edge and consume the three test GLBs generated by the first command.
 
 ```powershell
-.venv\Scripts\python.exe test_studio.py
+.venv\Scripts\python.exe -m unittest test_cage test_studio
 node check.cjs
 ```
 

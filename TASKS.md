@@ -1,3 +1,31 @@
+# Fixed-topology roadmap
+
+Each phase gets its own branch, commands, outputs and inspected renders. Keep evidence with private inputs in local/. Stop after two failures with the same approach and propose a different one. Keep the repository private. Historical checks below are for the legacy generator only.
+
+- [x] 0 · Audit existing code, compare pinned candidates and document the neck transition, license inventory and visual direction. Re-run prototype checks and inspect renders. See DECISIONS.md, LICENSES.md and STYLE.md.
+- [x] Begin the ICT / HM08 fixed cage preview on phase-1/fixed-cage.
+- [x] Join 80 and 48 edge rings, check closed directed edge incidence and inspect matching clay and painted views. Verify 52 channels, fixed UVs across two presets, normalized weights and a validated GLB.
+- [x] Replace individual hair geometry in the default style with large beveled panels and masked PNG brush cards.
+- [x] Replace the collapsed projections with a seam-split atlas, add quad and checker inspection and export welded OBJ geometry with UVs. Shorten the neck by 2.1 cm.
+- [x] Add PMX and binary XPS inspection, independent GLB audits, motion stress cases, a separate holdout set and close-up sheets.
+- [ ] Resolve seven holdout pose failures. Investigate shoulder pivot placement, clavicle support, hip folds and pose-driven correctives. Keep the holdout independent of fitting. Review the checker transition under the jaw, posterior teeth, fringe gaps and 43 high-valence poles. Compare a lighter cheek and forehead layout against the supplied wire reference.
+- [ ] Inspect the remaining interior boundaries and the tongue, eyelid closure, ear detail and brow silhouette. Check full range of motion under multiple lights and verify the neck at every extreme. Keep Phase 1 open until these checks pass.
+- [ ] 1 · Author a single adult quad master with welded neck, closed mouth bag, eyes and oral components. Remove unwanted anatomy. Freeze vertex order, UVs, rest pose and weight maps. Require zero non-finite values, degenerate faces, flipped normals and unexplained boundaries. Verify normalized weights, seam continuity and range of motion.
+- [ ] 2 · Implement identity, style and body offsets. Hash topology and UVs across every morph. Run 1,000 seeded slider combinations with lip, eyelid, teeth and tongue intersection checks. Measure slider updates under 100 ms.
+- [ ] 3 · Map all 52 ARKit names, visemes and joy, anger, sorrow, shock, wink, disgust, fear, contempt and smirk. Check region masks, duplicate motion, lip seals, mouth interior and eyelid closure at every eye size. Inspect front, three-quarter and side sheets for every expression.
+- [ ] 4 · Add corrective offsets for shoulders, elbows, hips, knees and jaw. Drive wrinkle maps from motion. Replay the full range with mixed expressions and reject seam or joint failures.
+- [ ] 5 · Bake painterly materials to portable textures. Show three looks on one head and wait for the user's choice. Verify lighting reversal and viewport-to-export image differences.
+- [ ] 6 · Layer hair cards, lashes and feathered brows. Check eyeball and lid clearance, hair silhouette and plain black underwear coverage through the full slider and pose sweep.
+- [ ] 7 · Test the Tasks landmark model on paintings. Allow manual correction. Fit camera, silhouette, identity and color. For every private test image render an aligned comparison and overlay. Require held-out mean landmark error divided by interocular distance below 5% on photos and 8% on art. Report eye spacing, nose length, lip and jaw width separately.
+- [ ] 8 · Implement explicit webcam activation and video input, smoothing, recording and export. Verify frame timing, handedness and round-trip playback.
+- [ ] 9 · Produce animation and game GLB and FBX presets. Check LOD0–3 counts, silhouette, UVs, morphs and four-influence limit. Require zero GLB validator errors. Reimport both formats in Blender and compare skeleton, names, textures and animation.
+- [ ] 10 · Playwright coverage for every control, deterministic seed, identical project round trips, undo, redo and randomization. Report fit time, export time, FPS, slider latency and peak VRAM under 7 GB on target hardware. Repeat performance measurements after each major change.
+
+## Legacy evidence and detailed regression cases
+
+The following results describe the previous procedural prototype, including the former counts before the visual checkpoint. Use the Phase 0 measurements in DECISIONS.md for the current baseline.
+
+
 # MetaArcane test plan and production backlog
 
 Checked items describe results obtained on the development machine. Open items are future work. Run the commands in README.md to regenerate local evidence.

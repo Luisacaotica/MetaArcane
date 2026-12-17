@@ -26,7 +26,7 @@ def inspect(data):
             {5126: "f", 5125: "I", 5123: "H"}[a["componentType"]],
             offset=28 + size + v["byteOffset"],
             count=a["count"]
-            * {"VEC3": 3, "VEC4": 4, "SCALAR": 1, "MAT4": 16}[a["type"]],
+            * {"VEC2": 2, "VEC3": 3, "VEC4": 4, "SCALAR": 1, "MAT4": 16}[a["type"]],
         ).reshape(a["count"], -1)
 
     return doc, array
@@ -40,11 +40,27 @@ class Studio(unittest.TestCase):
             data = build(cfg, lod)
             (out / f"Vera_LOD{lod}.glb").write_bytes(data)
             doc, a = inspect(data)
+            import io
+
+            from PIL import Image
+
+            image = doc["bufferViews"][doc["images"][0]["bufferView"]]
+            start = 28 + struct.unpack_from("<I", data, 12)[0] + image["byteOffset"]
+            with Image.open(
+                io.BytesIO(data[start : start + image["byteLength"]])
+            ) as png:
+                self.assertEqual(png.size, (1024, 1024))
+                self.assertEqual(png.format, "PNG")
+                png.verify()
             count = 0
             for mesh in doc["meshes"]:
                 p = mesh["primitives"][0]
                 idx = a(p["indices"])
                 v = {k: a(i) for k, i in p["attributes"].items()}
+                if mesh["name"] == "Face":
+                    uv = v["TEXCOORD_0"]
+                    self.assertEqual(len(uv), len(v["POSITION"]))
+                    self.assertTrue((uv >= 0).all() and (uv <= 1).all())
                 self.assertLess(idx.max(), len(v["POSITION"]))
                 self.assertTrue(all(np.isfinite(x).all() for x in v.values()))
                 np.testing.assert_allclose(v["WEIGHTS_0"].sum(1), 1, atol=1e-6)
@@ -128,7 +144,7 @@ class Studio(unittest.TestCase):
                     zip(doc["meshes"][0]["extras"]["targetNames"], p["targets"])
                 )
                 spans = []
-                for name in ["eyeBlinkLeft", "eyeBlinkRight", "mouthRollLower"]:
+                for name in ["eyeSquintLeft", "eyeSquintRight", "mouthRollLower"]:
                     mask = np.linalg.norm(a(targets[name]["POSITION"]), axis=1) > 1e-6
                     if name == "mouthRollLower":
                         mask = (

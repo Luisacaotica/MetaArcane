@@ -5,20 +5,23 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 const $ = (s) => document.querySelector(s),
   icons = () => lucide.createIcons();
 const defaults = {
-  Stylize: 76,
+  fixed: true,
+  Stylize: 95,
   Width: 50,
-  Jaw: 43,
+  Jaw: 46,
   Cheeks: 50,
   "Eye size": 50,
+  Gaze: 37,
+  "Iris size": 57,
   Spacing: 50,
   Openness: 50,
   Tilt: 65,
   "Brow height": 50,
-  "Nose width": 50,
+  "Nose width": 56,
   "Nose length": 50,
-  "Lip width": 50,
+  "Lip width": 36,
   "Mouth height": 50,
-  Fullness: 58,
+  Fullness: 72,
   Height: 50,
   Shoulders: 50,
   Waist: 50,
@@ -26,10 +29,10 @@ const defaults = {
   Brushwork: 64,
   Freckles: 32,
   Wrinkles: 20,
-  skin: "ce896d",
-  hair: "73243c",
-  iris: "51bfae",
-  cut: "Sweep",
+  skin: "eab39d",
+  hair: "a41a47",
+  iris: "4d8cb4",
+  cut: "Bare",
   lod: 0,
 };
 let cfg = { ...defaults },
@@ -63,30 +66,120 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.minDistance = 0.29;
 controls.maxDistance = 6;
-const key = new T.DirectionalLight(0xffedf0, 2.13),
-  rim = new T.DirectionalLight(0x89deff, 3.1);
+const key = new T.DirectionalLight(0xffe9e9, 1.93),
+  rim = new T.DirectionalLight(0xb1c4ff, 2.85);
 key.position.set(-4, 6, 5);
 rim.position.set(3, 2, -3);
-scene.add(key, rim, new T.HemisphereLight(0xfff7f4, 0xc6a5ca, 1.32));
+scene.add(key, rim, new T.HemisphereLight(0xfff6ee, 0xecc8de, 1.89));
 new ResizeObserver(() => {
   cam.aspect = box.clientWidth / box.clientHeight;
   cam.updateProjectionMatrix();
   renderer.setSize(box.clientWidth, box.clientHeight);
 }).observe(box);
 function focus(front = false) {
-  const h = 1.5 + 0.004 * cfg.Height;
-  controls.target.set(0, full ? h * 0.45 : h - 0.188, 0);
+  const h = (cfg.fixed ? 1.479 : 1.5) + 0.004 * cfg.Height;
+  controls.target.set(0, full ? h * 0.45 : h - 0.154, 0);
   cam.position
     .copy(controls.target)
     .add(
-      new T.Vector3(front ? 0 : 0.17, 0.022, 1).multiplyScalar(
-        full ? h * 2.37 : 0.915,
+      new T.Vector3(front ? 0 : 0.126, 0.012, 1).multiplyScalar(
+        full ? h * 2.37 : 0.848,
       ),
     );
   controls.update();
   $("#portrait").classList.toggle("active", !full);
   $("#full").classList.toggle("active", full);
 }
+let clay = false,
+  checker = false;
+const grid = new T.DataTexture(
+  new Uint8Array([
+    90, 90, 90, 255, 212, 212, 212, 255, 212, 212, 212, 255, 90, 90, 90, 255,
+  ]),
+  2,
+  2,
+);
+grid.wrapS = grid.wrapT = T.RepeatWrapping;
+grid.repeat.set(48, 48);
+grid.needsUpdate = true;
+$("#checker").onclick = () => {
+  checker = !checker;
+  $("#checker").classList.toggle("active", checker);
+  model?.traverse(materialView);
+};
+// Both triangle halves are emitted in matching order by the fixed exporter.
+function addCage(mesh) {
+  const src = mesh.geometry,
+    g = new T.BufferGeometry(),
+    ix = src.index.array;
+  const edges = new Uint32Array((ix.length / 6) * 8);
+  for (let i = 0, k = 0; i < ix.length / 2; i += 3) {
+    const a = ix[i],
+      b = ix[i + 1],
+      c = ix[i + 2],
+      d = ix[i + ix.length / 2 + 2];
+    edges.set([a, b, b, c, c, d, d, a], k);
+    k += 8;
+  }
+  g.setIndex(new T.BufferAttribute(edges, 1));
+  for (const attr of ["position", "skinIndex", "skinWeight"])
+    g.setAttribute(attr, src.attributes[attr]);
+  g.morphAttributes.position = src.morphAttributes.position;
+  g.morphTargetsRelative = src.morphTargetsRelative;
+  const lines = new T.LineSegments(
+    g,
+    new T.LineBasicMaterial({
+      color: 0x211b29,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+    }),
+  );
+  for (const key of [
+    "isSkinnedMesh",
+    "skeleton",
+    "bindMatrix",
+    "bindMatrixInverse",
+    "morphTargetInfluences",
+  ])
+    lines[key] = mesh[key];
+  lines.frustumCulled = false;
+  lines.visible = wire;
+  lines.name = "CageEdges";
+  mesh.add(lines);
+  mesh.material.polygonOffset = true;
+  mesh.material.polygonOffsetFactor = 1;
+  mesh.material.polygonOffsetUnits = 1;
+}
+function materialView(o) {
+  if (!o.isMesh) return;
+  if (cfg.fixed && o.name !== "Face") {
+    o.visible = !checker && !wire && !(clay && o.material.alphaTest > 0);
+    return;
+  }
+  if (o.name === "Brush_cards" || o.material.alphaTest > 0) {
+    o.visible = !clay;
+    return;
+  }
+  const mat = o.material;
+  if (!mat.userData.original)
+    mat.userData.original = { map: mat.map, colors: mat.vertexColors };
+  mat.map = checker ? grid : clay ? null : mat.userData.original.map;
+  mat.vertexColors = !checker && !clay && mat.userData.original.colors;
+  mat.color.set(clay && !checker ? 0xb7b5b0 : 0xffffff);
+  mat.flatShading = clay && !checker;
+  mat.needsUpdate = true;
+}
+$("#clay").onclick = () => {
+  clay = !clay;
+  $("#clay").classList.toggle("active", clay);
+  model?.traverse(materialView);
+};
+$("#base").onchange = (e) => {
+  const fixed = e.target.value === "fixed";
+  checkpoint();
+  update({ ...cfg, fixed, lod: 0 });
+};
 function status(s) {
   $("#status").textContent = s;
 }
@@ -121,6 +214,8 @@ async function refresh() {
         scene.remove(model);
         model.traverse((o) => {
           o.geometry?.dispose();
+          (o.material?.userData.original?.map || o.material?.map)?.dispose();
+          o.skeleton?.dispose();
           o.material?.dispose();
         });
       }
@@ -128,6 +223,8 @@ async function refresh() {
       bytes = next;
       scene.add(model);
       face = model.getObjectByName("Face");
+      $("#obj").hidden = !cfg.fixed;
+      if (cfg.fixed && face.geometry.index.count % 6 === 0) addCage(face);
       mixer = new T.AnimationMixer(model);
       action = gltf.animations.length
         ? mixer.clipAction(gltf.animations[0])
@@ -137,7 +234,8 @@ async function refresh() {
       let tris = 0;
       model.traverse((o) => {
         if (o.isMesh) {
-          o.material.wireframe = wire;
+          o.material.wireframe = wire && !cfg.fixed;
+          materialView(o);
           tris += o.geometry.index.count / 3;
         }
       });
@@ -162,6 +260,8 @@ function buttons() {
   $("#undo").disabled = !history.length;
   $("#redo").disabled = !future.length;
   $("#lod").value = cfg.lod;
+  $("#lod").hidden = cfg.fixed;
+  $("#base").value = cfg.fixed ? "fixed" : "legacy";
 }
 function update(c) {
   cfg = c;
@@ -193,14 +293,16 @@ $("#random").onclick = () => {
   update(cfg);
 };
 $("#lod").onchange = (e) => {
+  const lod = +e.target.value;
   checkpoint();
-  cfg.lod = +e.target.value;
+  cfg.lod = lod;
+  buttons();
   refresh();
 };
 const colors = {
-  skin: ["f5c5a7", "ce896d", "b97652", "965737", "673e33", "462e29"],
-  hair: ["241c2e", "73243c", "bd5328", "dcb574", "254b60", "7260a2"],
-  iris: ["51bfae", "567899", "98a151", "b47b41", "613923", "9574db"],
+  skin: ["f5c5a7", "e9b59e", "b97652", "965737", "673e33", "462e29"],
+  hair: ["241c2e", "a41a47", "bd5328", "dcb574", "254b60", "7260a2"],
+  iris: ["4d8cb4", "567899", "98a151", "b47b41", "613923", "9574db"],
 };
 const tabs = {
   Face: "scan-face",
@@ -212,7 +314,15 @@ const tabs = {
 const groups = {
   Face: {
     Structure: ["Stylize", "Width", "Jaw", "Cheeks"],
-    Eyes: ["Eye size", "Spacing", "Openness", "Tilt", "Brow height"],
+    Eyes: [
+      "Eye size",
+      "Spacing",
+      "Gaze",
+      "Iris size",
+      "Openness",
+      "Tilt",
+      "Brow height",
+    ],
     Nose: ["Nose width", "Nose length"],
     Mouth: ["Lip width", "Fullness", "Mouth height"],
   },
@@ -549,7 +659,11 @@ $("#wire").onclick = () => {
   wire = !wire;
   $("#wire").classList.toggle("active", wire);
   model?.traverse((o) => {
-    if (o.material) o.material.wireframe = wire;
+    if (o.name === "CageEdges") o.visible = wire;
+    if (o.isMesh) {
+      o.material.wireframe = wire && !cfg.fixed;
+      materialView(o);
+    }
   });
 };
 $("#light").onclick = () => {
@@ -564,6 +678,13 @@ function save(data, ext) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+$("#obj").onclick = async () => {
+  try {
+    save(await (await post("cage", JSON.stringify(cfg))).arrayBuffer(), ".obj");
+  } catch (e) {
+    status(e.message);
+  }
+};
 function pick(accept, fn) {
   const b = $("#file");
   b.value = "";
@@ -587,7 +708,11 @@ $("#load").onclick = () =>
     const data = JSON.parse(await f.text());
     const next = { ...defaults };
     for (let [k, v] of Object.entries(defaults)) {
-      const x = data.cfg[k];
+      const x = data.cfg[k] ?? v;
+      if (k === "fixed") {
+        next.fixed = !!data.cfg.fixed;
+        continue;
+      }
       if (
         typeof v === "number"
           ? !Number.isFinite(x) || x < 0 || x > 100
@@ -635,7 +760,70 @@ renderer.setAnimationLoop((time) => {
   else if (face)
     for (let [name, i] of Object.entries(face.morphTargetDictionary))
       face.morphTargetInfluences[i] +=
-        0.21 * ((weights[name] || 0) - face.morphTargetInfluences[i]);
+        0.21 *
+        ((weights[name] || 0) *
+          (cfg.fixed && name === "jawOpen"
+            ? 1 - (weights.mouthClose || 0)
+            : 1) -
+          face.morphTargetInfluences[i]);
   controls.update();
   renderer.render(scene, cam);
 });
+
+// Reference images remain browser-local and independent of portrait fitting.
+const board = $("#board"),
+  ref = $("#board img");
+let scale = 1,
+  panX = 0,
+  panY = 0;
+function place() {
+  ref.style.transform =
+    "translate(" + panX + "px," + panY + "px) scale(" + scale + ")";
+}
+function resetRef() {
+  scale = 1;
+  panX = panY = 0;
+  place();
+}
+function closeRef() {
+  URL.revokeObjectURL(ref.src);
+  ref.removeAttribute("src");
+  board.hidden = true;
+  $("#compare").classList.remove("active");
+}
+function chooseRef() {
+  pick("image/*", async (file) => {
+    const uri = URL.createObjectURL(file);
+    const im = new Image();
+    im.src = uri;
+    try {
+      await im.decode();
+    } catch {
+      URL.revokeObjectURL(uri);
+      throw Error("Choose a readable image");
+    }
+    closeRef();
+    resetRef();
+    ref.src = uri;
+    board.hidden = false;
+    $("#compare").classList.add("active");
+  });
+}
+$("#compare").onclick = () => (board.hidden ? chooseRef() : closeRef());
+$("#changeRef").onclick = chooseRef;
+$("#refReset").onclick = resetRef;
+$("#unpin").onclick = closeRef;
+ref.onpointerdown = (e) => ref.setPointerCapture(e.pointerId);
+ref.onpointermove = (e) => {
+  if (ref.hasPointerCapture(e.pointerId)) {
+    panX += e.movementX;
+    panY += e.movementY;
+    place();
+  }
+};
+ref.onwheel = (e) => {
+  e.preventDefault();
+  scale = Math.max(0.4, Math.min(8, scale * Math.exp(-e.deltaY * 0.001)));
+  place();
+};
+ref.ondblclick = resetRef;

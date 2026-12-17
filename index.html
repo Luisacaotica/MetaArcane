@@ -40,6 +40,9 @@
       <div class="divider"></div>
       <button id="load"><i data-lucide="folder-open"></i>Open</button
       ><button id="save"><i data-lucide="save"></i>Save</button>
+      <button id="obj" title="Unrigged quad cage with UVs · geometry only">
+        Cage OBJ
+      </button>
       <button class="primary" id="export">
         <i data-lucide="box"></i>Export GLB
       </button>
@@ -56,17 +59,35 @@
         </footer>
       </aside>
       <section>
+        <div id="board" hidden>
+          <img draggable="false" alt="Pinned reference" />
+          <div>
+            <button id="changeRef" title="Choose reference">
+              <i data-lucide="image-plus"></i></button
+            ><button id="refReset" title="Reset reference">
+              <i data-lucide="scan"></i></button
+            ><button id="unpin" title="Close comparison">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
         <div id="viewport"></div>
         <div class="views">
           <button id="portrait" class="active">Portrait</button
-          ><button id="full">Full body</button>
+          ><button id="full">Full body</button
+          ><button id="compare"><i data-lucide="columns-2"></i>Compare</button>
         </div>
         <div class="tools">
-          <button id="center" title="Center front">
+          <button id="clay" title="Clay · inspect planes">
+            <i data-lucide="hexagon"></i></button
+          ><button id="center" title="Center front">
             <i data-lucide="scan"></i></button
           ><button id="spin" title="Turntable">
             <i data-lucide="rotate-3d"></i></button
-          ><button id="wire" title="Wireframe">
+          ><button id="checker" title="UV checker">
+            <i data-lucide="grid-2x2"></i>
+          </button>
+          <button id="wire" title="Quad cage · triangles on legacy">
             <i data-lucide="grid-3x3"></i></button
           ><button id="light" title="Switch lighting">
             <i data-lucide="sun"></i></button
@@ -75,7 +96,10 @@
           </button>
         </div>
         <div class="stats">
-          <select id="lod" aria-label="Detail level">
+          <select id="base" aria-label="Base mesh">
+            <option value="fixed">Fixed cage</option>
+            <option value="legacy">Legacy</option></select
+          ><select id="lod" aria-label="Detail level">
             <option value="0">LOD 0</option>
             <option value="1">LOD 1</option>
             <option value="2">LOD 2</option></select

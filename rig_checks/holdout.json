@@ -1,0 +1,12 @@
+[
+["Wave","UpperArmR",0.78,-15,{"UpperArmR":[-20,0,-85],"ForearmR":[-70,0,-22],"HandR":[5,10,-15]}],
+["Reach forward","Chest",0.96,45,{"UpperArmL":[-60,0,-16],"UpperArmR":[-60,0,16],"ForearmL":[-12,0,0],"ForearmR":[-12,0,0]}],
+["Look behind","Neck",0.54,40,{"Head":[-8,39,6],"Neck":[4,12,5],"Chest":[0,20,0]}],
+["Side bend","Spine",1.1,-12,{"Spine":[0,0,17],"Chest":[0,6,9],"Neck":[0,0,-8]}],
+["Carry","Chest",1.1,-45,{"UpperArmL":[-16,0,-12],"UpperArmR":[-16,0,12],"ForearmL":[-64,-12,0],"ForearmR":[-64,12,0]}],
+["Stair step","Hips",1.5,40,{"ThighL":[-61,0,6],"ShinL":[69,0,0],"FootL":[-7,0,0],"ThighR":[12,0,0]}],
+["Walking","Hips",1.55,70,{"ThighR":[-34,0,0],"ShinR":[25,0,0],"ThighL":[21,0,0],"ShinL":[18,0,0],"UpperArmL":[-28,0,0],"UpperArmR":[20,0,0]}],
+["Side step","Hips",1.52,0,{"ThighL":[-14,0,30],"ThighR":[0,0,-12],"ShinL":[24,0,0]}],
+["Kneeling","Hips",1.4,-45,{"ThighR":[-74,0,-6],"ShinR":[85,0,0],"ThighL":[14,0,0],"ShinL":[98,0,0]}],
+["Seated","Hips",1.48,55,{"ThighL":[-86,0,6],"ThighR":[-86,0,-6],"ShinL":[89,0,0],"ShinR":[89,0,0],"Spine":[9,0,0]}]
+]

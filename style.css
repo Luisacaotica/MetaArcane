@@ -375,3 +375,44 @@ p {
   background: #2b3038;
   padding: 10px;
 }
+#board {
+  position: absolute;
+  inset: 0 55% 0 0;
+  overflow: hidden;
+  background: #161b23;
+  touch-action: none;
+  border-right: 1px solid #ffffff38;
+}
+#board img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: grab;
+  user-select: none;
+}
+#board img:active {
+  cursor: grabbing;
+}
+#board > div {
+  position: absolute;
+  display: flex;
+  top: 80px;
+  left: 22px;
+  background: #15191fee;
+  border-radius: 8px;
+}
+#board:not([hidden]) + #viewport {
+  left: 45%;
+  width: 55%;
+}
+@media (max-width: 1150px) {
+  .stats {
+    top: 72px;
+  }
+  .views {
+    left: 10px;
+  }
+  .views button {
+    padding: 7px 9px;
+  }
+}

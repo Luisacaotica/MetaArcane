@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 import numpy as np
 
+from cage import build as build_fixed
 from character import build
 
 
@@ -113,10 +114,15 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 read_clip(data.decode(), names)
                 return self.send(b"{}", "application/json")
+            if self.path == "/cage":
+                from cage import quad_obj
+
+                return self.send(quad_obj(json.loads(data)), "model/obj")
             if self.path != "/model":
                 return self.send_error(404)
             cfg = json.loads(data)
-            self.send(build(cfg, int(cfg.get("lod", 0))), "model/gltf-binary")
+            generator = build_fixed if cfg.get("fixed") else build
+            self.send(generator(cfg, int(cfg.get("lod", 0))), "model/gltf-binary")
         except (ConnectionError, BrokenPipeError):
             pass
         except Exception as err:
@@ -124,6 +130,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    ThreadingHTTPServer.allow_reuse_address = False
     try:
         server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
     except OSError:
