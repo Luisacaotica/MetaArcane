@@ -1,5 +1,7 @@
 # MetaArcane
 
+**Phase 0 audit** — The runnable editor below is the legacy prototype. The fixed-topology rebuild awaits approval. Read [DECISIONS.md](DECISIONS.md), [STYLE.md](STYLE.md), [LICENSES.md](LICENSES.md) and [TASKS.md](TASKS.md).
+
 A local Windows character studio prototype. Python and NumPy build a procedural character. Three.js previews the exact GLB the export button downloads. All faces, hair, colors and clothing are generated from curves, grids and displacement functions. No supplied artwork or portrait is packaged.
 
 ## Start
@@ -27,7 +29,7 @@ Use a recent WebGL 2 browser on desktop. The browser uses hardware acceleration 
 
 ## Scope
 
-The current assets are for prototyping. The body uses overlapping surfaces with simplified hands, feet, joints and clothing. Some angles and extreme combinations reveal gaps or intersections. Eyes and lips are deforming surface patches, so extreme gaze and mouth shapes can stretch. Wrinkles use surface displacement. Painted color is stored per vertex. There is no UV atlas, texture baking, live camera capture, finger rig, body motion retargeting or engine-specific humanoid setup. See [TASKS.md](TASKS.md) for release criteria.
+The current assets are for prototyping. The body uses overlapping surfaces with simplified hands, feet, joints and clothing. Some angles and extreme combinations reveal gaps or intersections. Eyes and lips are deforming surface patches, so extreme gaze and mouth shapes can stretch. Wrinkles use surface displacement. Painted color is stored per vertex. The face uses an embedded 1024 × 1024 paint map. There is no full-body UV atlas, full material baking, live camera capture, finger rig, body motion retargeting or engine-specific humanoid setup. See [TASKS.md](TASKS.md) for release criteria.
 
 ## Reproduce tests
 
