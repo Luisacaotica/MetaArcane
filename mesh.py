@@ -171,7 +171,7 @@ def export(meshes, bones, morphs, clip=None):
                 dict(
                     wrapS=33071,
                     wrapT=33071,
-                    minFilter=9729 if name == "Face" else 9987,
+                    minFilter=9987,
                     magFilter=9729,
                 )
             )

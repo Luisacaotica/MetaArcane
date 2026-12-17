@@ -40,6 +40,15 @@ class FixedMesh(unittest.TestCase):
             "quads. No zero-area or reversed triangles on both tested presets.",
         )
 
+    def test_atlas(self):
+        from cage import CORNERS, LOOKUP, UV, TF
+
+        np.testing.assert_array_equal(LOOKUP[CORNERS], Q)
+        np.testing.assert_array_equal(LOOKUP[TF], F)
+        a, b, c = UV[TF].transpose(1, 0, 2)
+        self.assertTrue((np.cross(b - a, c - a) < 0).all())
+        self.assertAlmostEqual(deform({})[1], 155.9)
+
     def test_export(self):
         data = build({"clip": Path("sample.csv").read_text()})
         Path("local/Fixed.glb").write_bytes(data)

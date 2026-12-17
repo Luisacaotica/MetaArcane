@@ -44,6 +44,21 @@ const validator = require("gltf-validator");
     await snap("ui");
     await page.click("#center");
     await snap("painted");
+    await page.click("#wire");
+    await snap("quads");
+    await page.click("#wire");
+    await page.click("#checker");
+    await page.click("#full");
+    await snap("checker");
+    await page.click("#portrait");
+    await page.click("#checker");
+    await download("#obj", "bind.obj");
+    const polygons = fs
+      .readFileSync("local/bind.obj", "utf8")
+      .split("\n")
+      .filter((line) => line.startsWith("f "));
+    assert.equal(polygons.length, 64496);
+    assert(polygons.every((line) => line.split(" ").length === 5));
     await page.click("#clay");
     await snap("clay");
     await page.mouse.move(845, 464);

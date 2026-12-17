@@ -19,6 +19,12 @@ npm ci
 
 Use a recent WebGL 2 browser on desktop. The browser uses hardware acceleration when available. Mesh generation and MediaPipe landmarks run on CPU. No CUDA runtime is required. The server binds to loopback. Portrait files go to that local process, which returns numeric controls. Project JSON stores controls, expression weights, name and any imported CSV. Treat it as personal data.
 
+## Inspect the fixed cage
+
+The grid button shows the true quad edges over the animated surface. The four-square button shows a UV checker. Both hide hair to expose the head and neck. Switch to Full to inspect the arms and legs. Cage OBJ writes the unrigged bind geometry and corner UVs in metres, with separate Shell and Details groups. It omits materials, clothing paint, hair, weights and motion. Use GLB for the dressed character, skeleton and expressions. GLB triangulates each quad for rendering.
+
+[Export checks](qa/README.md), [pose stress tests](rig_checks/README.md) and [private model inspection](inspection/README.md) describe the independent tools. The reference files and generated comparisons stay local.
+
 ## Make a character
 
 1. Under Face, choose **Fit from portrait** for one clear, centered, neutral frontal face under 20 MB. This sets Stylize to zero. Raise it for bigger eyes and stronger brows. Adjust the other controls manually. The fit estimates nine proportions. Hair, skin, gaze, profile and identity are not reconstructed.
@@ -29,7 +35,7 @@ Use a recent WebGL 2 browser on desktop. The browser uses hardware acceleration 
 
 ## Scope
 
-The welded skin, 17-joint weighting and 52 motion channels are a preview. The clothing is baked on the surface. The fixed UV projections overlap, and the converted facial shapes need calibration at extreme combinations. Eyelids, nostrils, fingers, the tongue and shoulder motion still require review. The legacy portrait fitter provides approximate proportions. There is no FBX, webcam, full body retargeting, production LOD set or performance certification yet.
+The welded skin, 17-joint weighting and 52 motion channels are a preview. The clothing is baked on the surface. The fixed atlas uses split UVs with welded shading normals. Global overlap, texel density at seams and extreme expression combinations still require review. Eyelids, nostrils, fingers, the tongue and shoulder motion still require review. The legacy portrait fitter provides approximate proportions. There is no FBX, webcam, full body retargeting, production LOD set or performance certification yet.
 
 ## Reproduce tests
 

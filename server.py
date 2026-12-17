@@ -114,6 +114,10 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 read_clip(data.decode(), names)
                 return self.send(b"{}", "application/json")
+            if self.path == "/cage":
+                from cage import quad_obj
+
+                return self.send(quad_obj(json.loads(data)), "model/obj")
             if self.path != "/model":
                 return self.send_error(404)
             cfg = json.loads(data)

@@ -61,7 +61,7 @@ def brush(card):
 
 
 def hair(cfg, Y, Surface):
-    color = rgb(cfg.get("hair", "9d1b44"))
+    color = rgb(cfg.get("hair", "a41a47"))
     cut = cfg.get("cut", "Bob")
     width = 0.97 + 0.19 * cfg.get("Width", 50) / 100
     meshes = {}
@@ -99,7 +99,7 @@ def hair(cfg, Y, Surface):
             radial = (
                 np.array([-0.07, 0.04, 0.12, 0.059, -0.054])[None, :]
                 + 0.12 * np.cos(idx * 3.72)
-                + (0.055 if card else 0)
+                + (0.086 if card else 0)
             )
             x = (rx[:, None] + radial) * np.sin(a) * width + 0.58 * (1 - v) ** 3
             if not bang:
@@ -153,8 +153,8 @@ def hair(cfg, Y, Surface):
             )
         ):
             panel(
-                l - 0.017,
-                r + 0.018,
+                l - 0.031,
+                r + 0.032,
                 [2.91, 3.23, 3.03, 3.31, 3.19, 2.69][i],
                 [1.03, 0.27, -0.15, 0.31, -0.42, -0.98][i],
                 0.83 + 0.16 * (i % 3),

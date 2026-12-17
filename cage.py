@@ -7,6 +7,8 @@ from scipy.interpolate import LinearNDInterpolator
 
 from mesh import export, rgb
 from portrait import portrait
+from rig_checks.weights import rig
+from atlas import LOOKUP, UV, CORNERS, bake
 
 with np.load(Path(__file__).parent / "assets/master.npz") as data:
     REST = data["p"]
@@ -28,6 +30,13 @@ def diagonal_score(quad):
 alt = np.roll(Q, 1, axis=1)
 tri = np.where((diagonal_score(alt) > diagonal_score(Q))[:, None], alt, Q)
 F = np.vstack([tri[:, [0, 1, 2]], tri[:, [0, 2, 3]]])
+
+
+aligned = np.where(
+    (tri[:, 0] != Q[:, 0])[:, None], np.roll(CORNERS, 1, axis=1), CORNERS
+)
+TF = np.vstack([aligned[:, [0, 1, 2]], aligned[:, [0, 2, 3]]])
+assert np.array_equal(LOOKUP[TF], F)
 
 
 def fall(d):
@@ -118,7 +127,7 @@ def sculpt():
     d[:, 0] += (
         np.sign(x)
         * np.interp(
-            y, [-12, -10, -8, -5, -2, 2, 4], [0, -0.12, 0.37, 0.19, -0.07, 0, 0]
+            y, [-12, -10, -8, -5, -2, 2, 4], [0, -0.21, -0.27, -0.23, -0.03, 0, 0]
         )
         * smooth((a - 2.54) / 2.7)
     )
@@ -128,7 +137,7 @@ def sculpt():
         smooth((y + 9.2) / 1.7) * smooth((-y - 1.54) / 1.27) * smooth((z - 2.4) / 2.5)
     )
     d[:, 2] += panel * (
-        0.29 * fall(diagonal / 1.52) - 0.4 * fall((diagonal - 1.83) / 1.48)
+        0.14 * fall(diagonal / 1.81) - 0.18 * fall((diagonal - 1.83) / 1.8)
     )
     # Bridge flanks, short tip and planar chin pad.
     d[:, 2] += (
@@ -144,6 +153,21 @@ def sculpt():
         * smooth((z - 7) / 1.51)
     )
     d[:, 1] += 0.28 * fall((y + 7.37) / 2.86) * smooth((z - 5) / 1.6)
+    # Turn down the tip, bring in the alae and taper the mandibular angle.
+    nasal = (
+        smooth((z - 8.43) / 1.06)
+        * smooth((3.48 - a) / 1.67)
+        * smooth((2.06 - abs(y + 3.77)) / 1.03)
+    )
+    d[:, 0] -= 0.097 * x * nasal
+    d[:, 1] -= 0.27 * nasal * smooth((z - 9.5) / 1.63)
+    d[:, 2] -= 0.045 * nasal
+    d[:, 1] += 0.83 * fall((y + 11.25) / 4.08) * smooth((z - 3) / 3.5)
+    d[:, 2] -= 0.35 * fall((y + 10) / 2.28) * smooth((z - 7.49) / 1.29)
+    d[:, 1] -= 0.44 * fall((y - 2.04) / 1.95) * smooth((z - 4) / 1.72)
+    d[:, 1] += 0.2 * fall((y + 7.16) / 1.99) * smooth((z - 6) / 2)
+    d[:, 0] -= 0.046 * x * smooth((y + 13) / 4) * smooth((-y - 4.2) / 3.4)
+    # Fair the transfer close to the tight alar loops, without changing the neutral mesh.
     return d
 
 
@@ -154,6 +178,20 @@ pairs = np.vstack([Q[:SHELL, [i, (i + 1) % 4]] for i in range(4)])
 cut = pairs.max() + 1
 average = coo_matrix((np.ones(len(pairs)), pairs.T), shape=(cut, cut)).tocsr()
 average = average.multiply(1 / np.maximum(1, average.sum(1).A)).tocsr()
+
+
+def fair_alar_offsets(d):
+    x, y, z = REST[:cut].T
+    zone = (
+        smooth((1.46 - abs(abs(x) - 1.71)) / 0.69)
+        * smooth((1.63 - abs(y + 3.83)) / 0.67)
+        * smooth((z - 7) / 1.35)
+    )[:, None]
+    for _ in range(10):
+        d[:cut] += 0.56 * zone * (average @ d[:cut] - d[:cut])
+
+
+fair_alar_offsets(PLANES)
 
 
 def deform(cfg):
@@ -174,18 +212,22 @@ def deform(cfg):
     nose = fall(x / 2.54) * fall((y + 3.56) / 3.29) * front
     mouth = smooth((4.1 - a) / 1.53) * smooth((2.35 - abs(y + 7)) / 1.24) * front
     p += PLANES * style
+    # Rest the upper lids over the irises. Preserve the eyeball radius.
+    lid = (SOURCE >= 0) & (SOURCE < 9409)
+    p[:, 1] -= 0.078 * style * eye * lid * smooth((y + 0.25) / 0.44)
+    p[:, 1] += 0.195 * style * mouth * fall((a - 2.49) / 1.29)
     p[:, 0] += (
         np.sign(x)
         * eye
         * (
-            np.clip(a - 3.16, -1.36, 1.36) * (0.228 * style + 0.32 * val("Eye size"))
+            np.clip(a - 3.16, -1.36, 1.36) * (0.277 * style + 0.32 * val("Eye size"))
             + val("Spacing") * 0.84
         )
     )
     p[:, 1] += eye * (
         np.clip(y + 0.12, -0.59, 0.61)
-        * (0.39 * style + 0.36 * val("Eye size") + 0.5 * val("Openness"))
-        + (a - 3.15) * (0.044 * style + 0.18 * val("Tilt", 65))
+        * (0.29 * style + 0.36 * val("Eye size") + 0.5 * val("Openness"))
+        + (a - 3.15) * (0.015 * style + 0.18 * val("Tilt", 65))
     )
     p[:, 1] += (
         front * fall((y - 2.28) / 1.33) * fall((a - 3) / 3) * val("Brow height") * 1.22
@@ -208,7 +250,7 @@ def deform(cfg):
         offset = 0.46 * offset + 0.54 * (average @ offset)
     p[:cut] = REST[:cut] + offset + PLANES[:cut] * style
     p[:, 0] += (
-        x * hd * (0.21 * val("Width") + 0.27 * val("Jaw", 56) * fall((y + 8.3) / 3.95))
+        x * hd * (0.21 * val("Width") + 0.27 * val("Jaw", 46) * fall((y + 8.3) / 3.95))
     )
     p[:, 0] += (
         x
@@ -221,63 +263,15 @@ def deform(cfg):
     p[:, 0] += x * 0.19 * val("Shoulders") * smooth((a - 6) / 9) * smooth((y + 79) / 25)
     Y = cfg.get("Height", 50) * 0.4 + 138
     p[:, 1] += Y + np.minimum(y + 16, 0) * ((Y - 16) / 143.676 - 1)
-    return p, Y
-
-
-def rig(p, Y):
-    x, y, z = REST.T
-    a = abs(x)
-    bones = {}
-    j = np.zeros((len(p), 4), int)
-    w = np.zeros_like(j, float)
-    w[:, 0] = 1
-
-    def bone(name, parent, X, h, Z):
-        bones[name] = (
-            parent,
-            [X, Y + h + min(h + 16, 0) * ((Y - 16) / 143.676 - 1), Z],
-        )
-
-    bone("Hips", None, 0, -74, 0)
-    bone("Spine", "Hips", 0, -59, 1)
-    bone("Chest", "Spine", 0, -39, 0)
-    bone("Neck", "Chest", 0, -20, -2)
-    bone("Head", "Neck", 0, -10, -1)
-
-    def pair(m, k1, k2, t):
-        j[m, 0] = list(bones).index(k1)
-        j[m, 1] = list(bones).index(k2)
-        w[m, 1] = smooth(t[m])
-        w[m, 0] = 1 - w[m, 1]
-
-    pair(y > -69, "Hips", "Spine", (y + 69) / 16)
-    pair(y > -51, "Spine", "Chest", (y + 51) / 14)
-    pair(y > -23, "Chest", "Neck", (y + 23) / 8)
-    pair(y > -15, "Neck", "Head", (y + 15) / 5)
-    for sign, S in [(-1, "R"), (1, "L")]:
-        arm = (x * sign > 14) & (y > -70) & (a > 15 + np.clip((-y - 29) * 0.47, 0, 14))
-        leg = (x * sign > 0) & (y < -68) & ~arm
-        bone("UpperArm" + S, "Chest", sign * 17.5, -25, -1)
-        bone("Forearm" + S, "UpperArm" + S, sign * 31, -44, 4)
-        bone("Hand" + S, "Forearm" + S, sign * 42, -55, 16)
-        bone("Thigh" + S, "Hips", sign * 9, -75, 0)
-        bone("Shin" + S, "Thigh" + S, sign * 15, -113, -1)
-        bone("Foot" + S, "Shin" + S, sign * 22, -151, -4)
-        pair(arm, "Chest", "UpperArm" + S, (a - 14) / 8)
-        pair(arm & (a > 25), "UpperArm" + S, "Forearm" + S, (a - 26) / 9)
-        pair(arm & (a > 37), "Forearm" + S, "Hand" + S, (a - 37) / 6)
-        pair(leg, "Hips", "Thigh" + S, (-y - 68) / 15)
-        pair(leg & (y < -103), "Thigh" + S, "Shin" + S, (-y - 106) / 13)
-        pair(leg & (y < -143), "Shin" + S, "Foot" + S, (-y - 145) / 10)
-    j[w == 0] = 0
-    return bones, (j, w)
+    p[:, 1] -= 2.1 * smooth((y + 22) / 10.5)
+    return p, Y - 2.1
 
 
 class Surface:
     def __init__(self, p, c, f, uv, png, weights=None):
         self.p, self.c, self.f, self.uv, self.png = p, c, f, uv, png
         if weights is not None:
-            self.weights = weights
+            self.weights = tuple(w[LOOKUP] for w in weights)
 
     def arrays(self):
         p, f = self.p, self.f
@@ -289,9 +283,12 @@ class Surface:
         l = np.linalg.norm(n, axis=1)
         n[l < 1e-9] = [0, 0, 1]
         n /= np.linalg.norm(n, axis=1)[:, None]
+        c = self.c
+        if hasattr(self, "weights"):
+            p, c, n, f = p[LOOKUP], c[LOOKUP], n[LOOKUP], TF
         return (
             p,
-            self.c.clip(0, 1),
+            c.clip(0, 1),
             f,
             n,
             np.full(len(p), "skin"),
@@ -299,12 +296,72 @@ class Surface:
         )
 
 
+def expressions(cfg, p):
+    # Preserve lid travel when the neutral eye opening changes.
+    scale = (
+        0.29 * cfg.get("Stylize", 95) / 100
+        + 0.36 * (cfg.get("Eye size", 50) / 100 - 0.5)
+        + 0.5 * (cfg.get("Openness", 50) / 100 - 0.5)
+    )
+    out = {}
+    for name, v in zip(NAMES, DELTA):
+        d = v.astype("f") / 3000
+        if name.startswith("eyeBlink"):
+            d[:, 1] *= 1 + scale * 0.87
+        if name.startswith("mouth") or name == "jawOpen":
+            # Teeth move as rigid arches. The skin offsets inherited from
+            # the face scan would otherwise crush individual incisors.
+            for mask in dental_arches:
+                src = p[mask]
+                dst = src + d[mask]
+                x = src - src.mean(0)
+                left, _, right = np.linalg.svd(x.T @ (dst - dst.mean(0)))
+                if np.linalg.det(left @ right) < 0:
+                    left[:, -1] *= -1
+                d[mask] = x @ left @ right + dst.mean(0) - src
+            protect_lips(p, d)
+        out[name] = d[LOOKUP]
+    return out
+
+
+dental_arches = [(COMP >= 2) & (COMP <= 17), (COMP >= 18) & (COMP <= 33)]
+oral_faces = F[
+    (COMP[F[:, 0]] <= 1)
+    & (REST[F[:, 0], 1] < -2)
+    & (REST[F[:, 0], 1] > -14)
+    & (REST[F[:, 0], 2] > 1)
+]
+
+
+def protect_lips(p, d):
+    # Project tiny collapsing triangles back toward their rest area.
+    # Apply corrections on welded vertices before splitting UVs.
+    def cross(v):
+        return np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+
+    minimum = 0.16 * np.linalg.norm(cross(p[oral_faces]), axis=1)
+    for _ in range(8):
+        v = (p + d)[oral_faces]
+        normal = cross(v)
+        size = np.linalg.norm(normal, axis=1)
+        bad = size < minimum * 0.98
+        if not bad.any():
+            break
+        a, b, c = v[bad].transpose(1, 0, 2)
+        n = normal[bad] / np.maximum(size[bad, None], 1e-10)
+        gradients = np.cross(np.stack([b - c, c - a, a - b], 1), n[:, None, :])
+        step = (minimum[bad] - size[bad]) / np.maximum(
+            (gradients**2).sum((1, 2)), 1e-10
+        )
+        np.add.at(d, oral_faces[bad], gradients * step[:, None, None] * 0.7)
+
+
 def build(cfg, lod=0):
     p, Y = deform(cfg)
     bones, weights = rig(p, Y)
     x, y, z = REST.T
     a = abs(x)
-    skin = rgb(cfg.get("skin", "edb59f"))
+    skin = rgb(cfg.get("skin", "eab39d"))
     c = np.tile(skin, (len(p), 1))
     uv = np.full((len(p), 2), 0.989)
     outer = (SOURCE >= 0) & (SOURCE < 14062)
@@ -315,14 +372,14 @@ def build(cfg, lod=0):
     blush = fall((y + 2.18) / 2.1) * fall((a - 4.5) / 2.5)
     c[outer] *= (
         1
-        + 0.57 * smooth((y[outer, None] + 12) / 1.5) * smooth((z[outer, None] - 1) / 3)
+        + 0.67 * smooth((y[outer, None] + 12) / 1.5) * smooth((z[outer, None] - 1) / 3)
     ) * (1 - blush[outer, None] * [0, 0.2, 0.17])
     c[(SOURCE >= 11248) & (SOURCE < 14062)] = rgb("321525")
     c[(SOURCE >= 14062) & (SOURCE < 17039)] = rgb("ab4354")
     c[(SOURCE >= 17039) & (SOURCE < 21451)] = rgb("f5ded0")
     eyes = SOURCE >= 21451
     c[eyes] = 1
-    uv[eyes, 0] = (508 + (x[eyes] - np.sign(x[eyes]) * 3.19) * 64) / 1024
+    uv[eyes, 0] = (508 + (x[eyes] - np.sign(x[eyes]) * 3.09) * 64) / 1024
     uv[eyes, 1] = np.clip(52 - y[eyes] * 64, 14, 101) / 1024
 
     body = y < -13.5
@@ -333,25 +390,41 @@ def build(cfg, lod=0):
     # Darken the nasal underside and the posterior wall of the mouth.
     c *= (
         1
-        - 0.89
+        - 0.38
         * (
             smooth((0.67 - abs(a - 0.98)) / 0.27)
             * smooth((0.72 - abs(y + 4.53)) / 0.37)
             * smooth((z - 9.1) / 0.68)
         )[:, None]
     )
+    # Occlusion inside the nostril belongs to the folded-in surface.
+    crease = smooth((0.95 - abs(a - 0.95)) / 0.51) * smooth(
+        (0.63 - abs(y + 4.45)) / 0.42
+    )
+    c[outer] *= (
+        1
+        - 0.55
+        * crease[outer]
+        * smooth((10.31 - z[outer]) / 0.51)
+        * smooth((z[outer] - 6.2) / 1.5)
+    )[:, None]
+    teeth = (COMP >= 2) & (COMP <= 33)
+    c[teeth] *= (
+        0.025 + 0.85 * smooth((z[teeth] - 7.8) / 1.4) * smooth((2.1 - a[teeth]) / 1.1)
+    )[:, None]
     oral = (SOURCE >= 14062) & (SOURCE < 17039)
     c[oral] *= (0.08 + 0.46 * smooth((z[oral] - 5.6) / 3))[:, None]
-    c[outer] *= (1 - 0.36 * fall((y[outer] + 10.92) / 2))[:, None]
+    c[outer] *= (1 - 0.21 * fall((y[outer] + 10.92) / 2))[:, None]
     png = portrait(
         cfg.get("Brushwork", 64) / 100,
         cfg.get("Freckles", 32) / 100,
         cfg.get("iris", "4d8cb4"),
-        cfg.get("Gaze", 34) / 100,
-        cfg.get("Iris size", 40) / 100,
+        cfg.get("Gaze", 37) / 100,
+        cfg.get("Iris size", 57) / 100,
         cfg.get("Wrinkles", 20) / 100,
     )
-    meshes = {"Face": Surface(p, c, F, uv, png, weights)}
+    png = bake(png, uv[LOOKUP].astype("f").tobytes(), TF.tobytes())
+    meshes = {"Face": Surface(p, c, F, UV, png, weights)}
     if cfg.get("cut", "Bob") != "Bare":
         from locks import hair
 
@@ -359,6 +432,21 @@ def build(cfg, lod=0):
     return export(
         meshes,
         bones,
-        lambda *_: {k: v.astype("f") / 3000 for k, v in zip(NAMES, DELTA)},
+        lambda *_: expressions(cfg, p),
         cfg.get("clip"),
     )
+
+
+def quad_obj(cfg):
+    """Welded geometry in metres, with independent corner indices for UV seams."""
+    p, _ = deform(cfg)
+    out = ["# MetaArcane bind cage, metres, Y up"]
+    out.extend("v %.8f %.8f %.8f" % tuple(v) for v in p * 0.01)
+    out.extend("vt %.9f %.9f" % (u, 1 - v) for u, v in UV)
+    for i, (face, tex) in enumerate(zip(Q + 1, CORNERS + 1)):
+        if i == 0:
+            out.append("g Shell")
+        if i == SHELL:
+            out.append("g Details")
+        out.append("f " + " ".join("%d/%d" % pair for pair in zip(face, tex)))
+    return ("\n".join(out) + "\n").encode("ascii")

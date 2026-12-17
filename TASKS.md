@@ -6,6 +6,9 @@ Each phase gets its own branch, commands, outputs and inspected renders. Keep ev
 - [x] Begin the ICT / HM08 fixed cage preview on phase-1/fixed-cage.
 - [x] Join 80 and 48 edge rings, check closed directed edge incidence and inspect matching clay and painted views. Verify 52 channels, fixed UVs across two presets, normalized weights and a validated GLB.
 - [x] Replace individual hair geometry in the default style with large beveled panels and masked PNG brush cards.
+- [x] Replace the collapsed projections with a seam-split atlas, add quad and checker inspection and export welded OBJ geometry with UVs. Shorten the neck by 2.1 cm.
+- [x] Add PMX and binary XPS inspection, independent GLB audits, motion stress cases, a separate holdout set and close-up sheets.
+- [ ] Resolve seven holdout pose failures. Investigate shoulder pivot placement, clavicle support, hip folds and pose-driven correctives. Keep the holdout independent of fitting. Review the checker transition under the jaw, posterior teeth, fringe gaps and 43 high-valence poles. Compare a lighter cheek and forehead layout against the supplied wire reference.
 - [ ] Inspect the remaining interior boundaries and the tongue, eyelid closure, ear detail and brow silhouette. Check full range of motion under multiple lights and verify the neck at every extreme. Keep Phase 1 open until these checks pass.
 - [ ] 1 · Author a single adult quad master with welded neck, closed mouth bag, eyes and oral components. Remove unwanted anatomy. Freeze vertex order, UVs, rest pose and weight maps. Require zero non-finite values, degenerate faces, flipped normals and unexplained boundaries. Verify normalized weights, seam continuity and range of motion.
 - [ ] 2 · Implement identity, style and body offsets. Hash topology and UVs across every morph. Run 1,000 seeded slider combinations with lip, eyelid, teeth and tongue intersection checks. Measure slider updates under 100 ms.

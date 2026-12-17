@@ -8,11 +8,11 @@ const defaults = {
   fixed: true,
   Stylize: 95,
   Width: 50,
-  Jaw: 56,
+  Jaw: 46,
   Cheeks: 50,
   "Eye size": 50,
-  Gaze: 34,
-  "Iris size": 40,
+  Gaze: 37,
+  "Iris size": 57,
   Spacing: 50,
   Openness: 50,
   Tilt: 65,
@@ -29,7 +29,7 @@ const defaults = {
   Brushwork: 64,
   Freckles: 32,
   Wrinkles: 20,
-  skin: "e9b59e",
+  skin: "eab39d",
   hair: "a41a47",
   iris: "4d8cb4",
   cut: "Bob",
@@ -66,18 +66,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.minDistance = 0.29;
 controls.maxDistance = 6;
-const key = new T.DirectionalLight(0xfff1ec, 2.31),
-  rim = new T.DirectionalLight(0x89deff, 5.5);
+const key = new T.DirectionalLight(0xffe9e9, 1.93),
+  rim = new T.DirectionalLight(0xb1c4ff, 2.85);
 key.position.set(-4, 6, 5);
 rim.position.set(3, 2, -3);
-scene.add(key, rim, new T.HemisphereLight(0xfff4ee, 0xedbfd2, 1.46));
+scene.add(key, rim, new T.HemisphereLight(0xfff6ee, 0xecc8de, 1.89));
 new ResizeObserver(() => {
   cam.aspect = box.clientWidth / box.clientHeight;
   cam.updateProjectionMatrix();
   renderer.setSize(box.clientWidth, box.clientHeight);
 }).observe(box);
 function focus(front = false) {
-  const h = 1.5 + 0.004 * cfg.Height;
+  const h = (cfg.fixed ? 1.479 : 1.5) + 0.004 * cfg.Height;
   controls.target.set(0, full ? h * 0.45 : h - 0.154, 0);
   cam.position
     .copy(controls.target)
@@ -90,9 +90,73 @@ function focus(front = false) {
   $("#portrait").classList.toggle("active", !full);
   $("#full").classList.toggle("active", full);
 }
-let clay = false;
+let clay = false,
+  checker = false;
+const grid = new T.DataTexture(
+  new Uint8Array([
+    90, 90, 90, 255, 212, 212, 212, 255, 212, 212, 212, 255, 90, 90, 90, 255,
+  ]),
+  2,
+  2,
+);
+grid.wrapS = grid.wrapT = T.RepeatWrapping;
+grid.repeat.set(48, 48);
+grid.needsUpdate = true;
+$("#checker").onclick = () => {
+  checker = !checker;
+  $("#checker").classList.toggle("active", checker);
+  model?.traverse(materialView);
+};
+// Both triangle halves are emitted in matching order by the fixed exporter.
+function addCage(mesh) {
+  const src = mesh.geometry,
+    g = new T.BufferGeometry(),
+    ix = src.index.array;
+  const edges = new Uint32Array((ix.length / 6) * 8);
+  for (let i = 0, k = 0; i < ix.length / 2; i += 3) {
+    const a = ix[i],
+      b = ix[i + 1],
+      c = ix[i + 2],
+      d = ix[i + ix.length / 2 + 2];
+    edges.set([a, b, b, c, c, d, d, a], k);
+    k += 8;
+  }
+  g.setIndex(new T.BufferAttribute(edges, 1));
+  for (const attr of ["position", "skinIndex", "skinWeight"])
+    g.setAttribute(attr, src.attributes[attr]);
+  g.morphAttributes.position = src.morphAttributes.position;
+  g.morphTargetsRelative = src.morphTargetsRelative;
+  const lines = new T.LineSegments(
+    g,
+    new T.LineBasicMaterial({
+      color: 0x211b29,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+    }),
+  );
+  for (const key of [
+    "isSkinnedMesh",
+    "skeleton",
+    "bindMatrix",
+    "bindMatrixInverse",
+    "morphTargetInfluences",
+  ])
+    lines[key] = mesh[key];
+  lines.frustumCulled = false;
+  lines.visible = wire;
+  lines.name = "CageEdges";
+  mesh.add(lines);
+  mesh.material.polygonOffset = true;
+  mesh.material.polygonOffsetFactor = 1;
+  mesh.material.polygonOffsetUnits = 1;
+}
 function materialView(o) {
   if (!o.isMesh) return;
+  if (cfg.fixed && o.name !== "Face") {
+    o.visible = !checker && !wire && !(clay && o.material.alphaTest > 0);
+    return;
+  }
   if (o.name === "Brush_cards" || o.material.alphaTest > 0) {
     o.visible = !clay;
     return;
@@ -100,10 +164,10 @@ function materialView(o) {
   const mat = o.material;
   if (!mat.userData.original)
     mat.userData.original = { map: mat.map, colors: mat.vertexColors };
-  mat.map = clay ? null : mat.userData.original.map;
-  mat.vertexColors = !clay && mat.userData.original.colors;
-  mat.color.set(clay ? 0xb7b5b0 : 0xffffff);
-  mat.flatShading = clay;
+  mat.map = checker ? grid : clay ? null : mat.userData.original.map;
+  mat.vertexColors = !checker && !clay && mat.userData.original.colors;
+  mat.color.set(clay && !checker ? 0xb7b5b0 : 0xffffff);
+  mat.flatShading = clay && !checker;
   mat.needsUpdate = true;
 }
 $("#clay").onclick = () => {
@@ -159,6 +223,8 @@ async function refresh() {
       bytes = next;
       scene.add(model);
       face = model.getObjectByName("Face");
+      $("#obj").hidden = !cfg.fixed;
+      if (cfg.fixed && face.geometry.index.count === 64496 * 6) addCage(face);
       mixer = new T.AnimationMixer(model);
       action = gltf.animations.length
         ? mixer.clipAction(gltf.animations[0])
@@ -168,7 +234,7 @@ async function refresh() {
       let tris = 0;
       model.traverse((o) => {
         if (o.isMesh) {
-          o.material.wireframe = wire;
+          o.material.wireframe = wire && !cfg.fixed;
           materialView(o);
           tris += o.geometry.index.count / 3;
         }
@@ -593,7 +659,11 @@ $("#wire").onclick = () => {
   wire = !wire;
   $("#wire").classList.toggle("active", wire);
   model?.traverse((o) => {
-    if (o.material) o.material.wireframe = wire;
+    if (o.name === "CageEdges") o.visible = wire;
+    if (o.isMesh) {
+      o.material.wireframe = wire && !cfg.fixed;
+      materialView(o);
+    }
   });
 };
 $("#light").onclick = () => {
@@ -608,6 +678,13 @@ function save(data, ext) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+$("#obj").onclick = async () => {
+  try {
+    save(await (await post("cage", JSON.stringify(cfg))).arrayBuffer(), ".obj");
+  } catch (e) {
+    status(e.message);
+  }
+};
 function pick(accept, fn) {
   const b = $("#file");
   b.value = "";
