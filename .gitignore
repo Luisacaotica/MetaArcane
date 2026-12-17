@@ -5,3 +5,7 @@ node_modules/
 __pycache__/
 local/
 *.glb
+ref3dmodeling/
+ref3dmodel/
+pose_test/
+skills/
