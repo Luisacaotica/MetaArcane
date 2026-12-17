@@ -8,6 +8,7 @@ from scipy.interpolate import LinearNDInterpolator
 from mesh import export, rgb
 from portrait import portrait
 from rig_checks.weights import rig
+import atlas
 from atlas import LOOKUP, UV, CORNERS, bake
 
 with np.load(Path(__file__).parent / "assets/master.npz") as data:
@@ -27,6 +28,15 @@ def diagonal_score(quad):
     return (n * m).sum(1) / (np.linalg.norm(n, axis=1) * np.linalg.norm(m, axis=1))
 
 
+from reduction import reduce_head
+
+MASTER_Q, MASTER_SHELL = Q, SHELL
+keep, Q, CORNERS = reduce_head(Q, CORNERS, REST, UV, SHELL)
+SHELL = int((keep < MASTER_SHELL).sum())
+atlas_ids, inverse = np.unique(CORNERS, return_inverse=True)
+CORNERS = inverse.reshape(-1, 4).astype("i")
+UV = UV[atlas_ids]
+LOOKUP = LOOKUP[atlas_ids]
 alt = np.roll(Q, 1, axis=1)
 tri = np.where((diagonal_score(alt) > diagonal_score(Q))[:, None], alt, Q)
 F = np.vstack([tri[:, [0, 1, 2]], tri[:, [0, 2, 3]]])
@@ -174,7 +184,7 @@ def sculpt():
 PLANES = sculpt()
 from scipy.sparse import coo_matrix
 
-pairs = np.vstack([Q[:SHELL, [i, (i + 1) % 4]] for i in range(4)])
+pairs = np.vstack([MASTER_Q[:MASTER_SHELL, [i, (i + 1) % 4]] for i in range(4)])
 cut = pairs.max() + 1
 average = coo_matrix((np.ones(len(pairs)), pairs.T), shape=(cut, cut)).tocsr()
 average = average.multiply(1 / np.maximum(1, average.sum(1).A)).tocsr()
@@ -261,6 +271,33 @@ def deform(cfg):
         * (a < 20)
     )
     p[:, 0] += x * 0.19 * val("Shoulders") * smooth((a - 6) / 9) * smooth((y + 79) / 25)
+    # Fit the profile as a continuous depth field, including teeth and tongue.
+    depth = np.interp(
+        y,
+        [-14, -11, -9, -7, -5.7, -4, 0, 4],
+        [0, 0.43, 0.76, 0.84, 0.73, 0.04, 0.03, 0],
+    )
+    p[:, 2] -= style * depth * smooth((z - 3) / 4)
+    p[:, 0] += (
+        style
+        * x
+        * 0.075
+        * smooth((y + 6) / 4)
+        * smooth((5 - y) / 3)
+        * smooth((z - 5) / 2)
+    )
+    p[:, 1] += (
+        style
+        * 0.73
+        * smooth((a - 6.6) / 1.4)
+        * smooth((y + 10) / 5)
+        * smooth((4 - y) / 4)
+    )
+    # Fair the welded transition with its original connectivity.
+    influence = (smooth((y[:cut] + 20) / 4) * smooth((-y[:cut] - 11.6) / 2.2))[:, None]
+    for _ in range(5):
+        p[:cut] += 0.32 * influence * (average @ p[:cut] - p[:cut])
+    p[:, 0] *= 1 - 0.105 * style * smooth((y + 22) / 6) * smooth((-y - 9) / 3)
     Y = cfg.get("Height", 50) * 0.4 + 138
     p[:, 1] += Y + np.minimum(y + 16, 0) * ((Y - 16) / 143.676 - 1)
     p[:, 1] -= 2.1 * smooth((y + 22) / 10.5)
@@ -365,15 +402,15 @@ def build(cfg, lod=0):
     c = np.tile(skin, (len(p), 1))
     uv = np.full((len(p), 2), 0.989)
     outer = (SOURCE >= 0) & (SOURCE < 14062)
-    uv[outer, 0] = (0.5 + x[outer] / 20).clip(0.02, 0.98)
-    uv[outer, 1] = np.maximum(
-        ((12.5 - y[outer]) / 25).clip(0.115, 0.989), 0.989 * smooth((3 - z[outer]) / 4)
+    # Fade the projection laterally into a neutral border. Never sweep
+    # the temple through the lip, jaw or white gutter of the source paint.
+    rear = smooth((5 - z[outer]) / 4)
+    uv[outer, 0] = 0.5 + np.where(x[outer] < 0, -1, 1) * (
+        (1 - rear) * a[outer] / 20 + rear * 0.48
     )
+    uv[outer, 1] = np.maximum(((12.5 - y[outer]) / 25).clip(0.115, 0.989), 0.115)
     blush = fall((y + 2.18) / 2.1) * fall((a - 4.5) / 2.5)
-    c[outer] *= (
-        1
-        + 0.67 * smooth((y[outer, None] + 12) / 1.5) * smooth((z[outer, None] - 1) / 3)
-    ) * (1 - blush[outer, None] * [0, 0.2, 0.17])
+    c[outer] *= 1 - blush[outer, None] * [0, 0.18, 0.15]
     c[(SOURCE >= 11248) & (SOURCE < 14062)] = rgb("321525")
     c[(SOURCE >= 14062) & (SOURCE < 17039)] = rgb("ab4354")
     c[(SOURCE >= 17039) & (SOURCE < 21451)] = rgb("f5ded0")
@@ -423,9 +460,11 @@ def build(cfg, lod=0):
         cfg.get("Iris size", 57) / 100,
         cfg.get("Wrinkles", 20) / 100,
     )
-    png = bake(png, uv[LOOKUP].astype("f").tobytes(), TF.tobytes())
+    png = bake(
+        png, uv[atlas.LOOKUP].astype("f").tobytes(), atlas_ids[TF].astype("i").tobytes()
+    )
     meshes = {"Face": Surface(p, c, F, UV, png, weights)}
-    if cfg.get("cut", "Bob") != "Bare":
+    if cfg.get("cut", "Bare") != "Bare":
         from locks import hair
 
         meshes.update(hair(cfg, Y, Surface))
@@ -441,9 +480,10 @@ def quad_obj(cfg):
     """Welded geometry in metres, with independent corner indices for UV seams."""
     p, _ = deform(cfg)
     out = ["# MetaArcane bind cage, metres, Y up"]
-    out.extend("v %.8f %.8f %.8f" % tuple(v) for v in p * 0.01)
+    used, compact = np.unique(Q, return_inverse=True)
+    out.extend("v %.8f %.8f %.8f" % tuple(v) for v in p[used] * 0.01)
     out.extend("vt %.9f %.9f" % (u, 1 - v) for u, v in UV)
-    for i, (face, tex) in enumerate(zip(Q + 1, CORNERS + 1)):
+    for i, (face, tex) in enumerate(zip(compact.reshape(-1, 4) + 1, CORNERS + 1)):
         if i == 0:
             out.append("g Shell")
         if i == SHELL:

@@ -32,7 +32,7 @@ const defaults = {
   skin: "eab39d",
   hair: "a41a47",
   iris: "4d8cb4",
-  cut: "Bob",
+  cut: "Bare",
   lod: 0,
 };
 let cfg = { ...defaults },
@@ -224,7 +224,7 @@ async function refresh() {
       scene.add(model);
       face = model.getObjectByName("Face");
       $("#obj").hidden = !cfg.fixed;
-      if (cfg.fixed && face.geometry.index.count === 64496 * 6) addCage(face);
+      if (cfg.fixed && face.geometry.index.count % 6 === 0) addCage(face);
       mixer = new T.AnimationMixer(model);
       action = gltf.animations.length
         ? mixer.clipAction(gltf.animations[0])

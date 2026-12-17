@@ -12,7 +12,7 @@ from test_studio import inspect
 class FixedMesh(unittest.TestCase):
     def test_cage(self):
         skin = Q[:SHELL]
-        self.assertEqual(skin.shape, (22412, 4))
+        self.assertEqual(skin.shape, (19854, 4))
         edges = np.vstack([skin[:, [j, (j + 1) % 4]] for j in range(4)])
         forward = edges[:, 0].astype("int64") * len(REST) + edges[:, 1]
         reverse = edges[:, 1].astype("int64") * len(REST) + edges[:, 0]
@@ -50,7 +50,7 @@ class FixedMesh(unittest.TestCase):
         self.assertAlmostEqual(deform({})[1], 155.9)
 
     def test_export(self):
-        data = build({"clip": Path("sample.csv").read_text()})
+        data = build({"cut": "Bob", "clip": Path("sample.csv").read_text()})
         Path("local/Fixed.glb").write_bytes(data)
         doc, a = inspect(data)
         self.assertEqual(len(doc["skins"][0]["joints"]), 17)

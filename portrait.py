@@ -209,6 +209,12 @@ def portrait(brush, freckles, iris, gaze, size, age):
         0.24 * np.exp(-(((xx - 3.46) / 1.86) ** 2) - ((yy - 0.68) / 0.62) ** 2),
     )
     im = cv2.GaussianBlur(im, (7, 7), 1.48)
+    fade = np.clip((xx - 5.8) / 2, 0, 1)[:, :, None]
+    fade = np.maximum(fade, np.clip((yy - 3.4) / 4, 0, 1)[:, :, None])
+    fade = np.maximum(fade, np.clip((-yy - 9.1) / 2.3, 0, 1)[:, :, None])
+    # Match the neutral body multiplier at every projection boundary.
+    painted = np.minimum(im.astype("f") * [1.32, 1.245, 1.225], 255)
+    im[:] = painted * (1 - fade) + 255 * fade
     # Dedicated eye islands across the unused upper strip of the atlas.
     im[:106] = [240, 224, 213]
     v, u = np.mgrid[:106, :216]

@@ -57,7 +57,7 @@ const validator = require("gltf-validator");
       .readFileSync("local/bind.obj", "utf8")
       .split("\n")
       .filter((line) => line.startsWith("f "));
-    assert.equal(polygons.length, 64496);
+    assert.equal(polygons.length, 61938);
     assert(polygons.every((line) => line.split(" ").length === 5));
     await page.click("#clay");
     await snap("clay");
