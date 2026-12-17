@@ -1,0 +1,7 @@
+refs/
+character test/
+node_modules/
+.venv/
+__pycache__/
+local/
+*.glb
