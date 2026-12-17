@@ -75,7 +75,9 @@
           ><button id="compare"><i data-lucide="columns-2"></i>Compare</button>
         </div>
         <div class="tools">
-          <button id="center" title="Center front">
+          <button id="clay" title="Clay · inspect planes">
+            <i data-lucide="hexagon"></i></button
+          ><button id="center" title="Center front">
             <i data-lucide="scan"></i></button
           ><button id="spin" title="Turntable">
             <i data-lucide="rotate-3d"></i></button
@@ -88,7 +90,10 @@
           </button>
         </div>
         <div class="stats">
-          <select id="lod" aria-label="Detail level">
+          <select id="base" aria-label="Base mesh">
+            <option value="fixed">Fixed cage</option>
+            <option value="legacy">Legacy</option></select
+          ><select id="lod" aria-label="Detail level">
             <option value="0">LOD 0</option>
             <option value="1">LOD 1</option>
             <option value="2">LOD 2</option></select

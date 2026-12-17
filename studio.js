@@ -5,7 +5,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 const $ = (s) => document.querySelector(s),
   icons = () => lucide.createIcons();
 const defaults = {
-  Stylize: 76,
+  fixed: true,
+  Stylize: 95,
   Width: 50,
   Jaw: 56,
   Cheeks: 50,
@@ -29,9 +30,9 @@ const defaults = {
   Freckles: 32,
   Wrinkles: 20,
   skin: "e9b59e",
-  hair: "254962",
+  hair: "a41a47",
   iris: "4d8cb4",
-  cut: "Sweep",
+  cut: "Bob",
   lod: 0,
 };
 let cfg = { ...defaults },
@@ -77,18 +78,44 @@ new ResizeObserver(() => {
 }).observe(box);
 function focus(front = false) {
   const h = 1.5 + 0.004 * cfg.Height;
-  controls.target.set(0, full ? h * 0.45 : h - 0.159, 0);
+  controls.target.set(0, full ? h * 0.45 : h - 0.154, 0);
   cam.position
     .copy(controls.target)
     .add(
       new T.Vector3(front ? 0 : 0.126, 0.012, 1).multiplyScalar(
-        full ? h * 2.37 : 0.813,
+        full ? h * 2.37 : 0.848,
       ),
     );
   controls.update();
   $("#portrait").classList.toggle("active", !full);
   $("#full").classList.toggle("active", full);
 }
+let clay = false;
+function materialView(o) {
+  if (!o.isMesh) return;
+  if (o.name === "Brush_cards" || o.material.alphaTest > 0) {
+    o.visible = !clay;
+    return;
+  }
+  const mat = o.material;
+  if (!mat.userData.original)
+    mat.userData.original = { map: mat.map, colors: mat.vertexColors };
+  mat.map = clay ? null : mat.userData.original.map;
+  mat.vertexColors = !clay && mat.userData.original.colors;
+  mat.color.set(clay ? 0xb7b5b0 : 0xffffff);
+  mat.flatShading = clay;
+  mat.needsUpdate = true;
+}
+$("#clay").onclick = () => {
+  clay = !clay;
+  $("#clay").classList.toggle("active", clay);
+  model?.traverse(materialView);
+};
+$("#base").onchange = (e) => {
+  const fixed = e.target.value === "fixed";
+  checkpoint();
+  update({ ...cfg, fixed, lod: 0 });
+};
 function status(s) {
   $("#status").textContent = s;
 }
@@ -123,7 +150,7 @@ async function refresh() {
         scene.remove(model);
         model.traverse((o) => {
           o.geometry?.dispose();
-          o.material?.map?.dispose();
+          (o.material?.userData.original?.map || o.material?.map)?.dispose();
           o.skeleton?.dispose();
           o.material?.dispose();
         });
@@ -142,6 +169,7 @@ async function refresh() {
       model.traverse((o) => {
         if (o.isMesh) {
           o.material.wireframe = wire;
+          materialView(o);
           tris += o.geometry.index.count / 3;
         }
       });
@@ -166,6 +194,8 @@ function buttons() {
   $("#undo").disabled = !history.length;
   $("#redo").disabled = !future.length;
   $("#lod").value = cfg.lod;
+  $("#lod").hidden = cfg.fixed;
+  $("#base").value = cfg.fixed ? "fixed" : "legacy";
 }
 function update(c) {
   cfg = c;
@@ -197,13 +227,15 @@ $("#random").onclick = () => {
   update(cfg);
 };
 $("#lod").onchange = (e) => {
+  const lod = +e.target.value;
   checkpoint();
-  cfg.lod = +e.target.value;
+  cfg.lod = lod;
+  buttons();
   refresh();
 };
 const colors = {
   skin: ["f5c5a7", "e9b59e", "b97652", "965737", "673e33", "462e29"],
-  hair: ["241c2e", "254962", "bd5328", "dcb574", "254b60", "7260a2"],
+  hair: ["241c2e", "a41a47", "bd5328", "dcb574", "254b60", "7260a2"],
   iris: ["4d8cb4", "567899", "98a151", "b47b41", "613923", "9574db"],
 };
 const tabs = {
@@ -600,6 +632,10 @@ $("#load").onclick = () =>
     const next = { ...defaults };
     for (let [k, v] of Object.entries(defaults)) {
       const x = data.cfg[k] ?? v;
+      if (k === "fixed") {
+        next.fixed = !!data.cfg.fixed;
+        continue;
+      }
       if (
         typeof v === "number"
           ? !Number.isFinite(x) || x < 0 || x > 100

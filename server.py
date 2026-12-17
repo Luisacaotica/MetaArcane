@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 import numpy as np
 
+from cage import build as build_fixed
 from character import build
 
 
@@ -116,7 +117,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != "/model":
                 return self.send_error(404)
             cfg = json.loads(data)
-            self.send(build(cfg, int(cfg.get("lod", 0))), "model/gltf-binary")
+            generator = build_fixed if cfg.get("fixed") else build
+            self.send(generator(cfg, int(cfg.get("lod", 0))), "model/gltf-binary")
         except (ConnectionError, BrokenPipeError):
             pass
         except Exception as err:

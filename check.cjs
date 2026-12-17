@@ -42,6 +42,18 @@ const validator = require("gltf-validator");
       await (await dl).saveAs("local/" + path);
     }
     await snap("ui");
+    await page.click("#center");
+    await snap("painted");
+    await page.click("#clay");
+    await snap("clay");
+    await page.mouse.move(845, 464);
+    await page.mouse.down();
+    await page.mouse.move(747, 464, { steps: 6 });
+    await page.mouse.up();
+    await snap("clay-side");
+    await page.click("#clay");
+    await snap("painted-side");
+    await page.click("#center");
     if (fs.existsSync("refs")) {
       const imgs = fs
         .readdirSync("refs")
@@ -60,9 +72,18 @@ const validator = require("gltf-validator");
     await page.click("text=Shock");
     await snap("shock");
     await page.click("text=Neutral");
+    await page.click("text=Motion");
+    await page.click("#rig");
+    await snap("cage-rig");
+    await page.click("#rig");
+    await page.click('nav button:has-text("Face")');
+    await download("#export", "cage-download.glb");
+    await page.selectOption("#base", "legacy");
+    await ready();
     for (let lod = 1; lod <= 2; lod++) {
       await page.selectOption("#lod", String(lod));
       await snap("lod" + lod);
+      assert.equal(await page.inputValue("#lod"), String(lod));
     }
     await page.click("text=Motion");
     assert.equal(await page.locator("[data-key]").count(), 52);
@@ -113,6 +134,7 @@ const validator = require("gltf-validator");
     assert.equal(await page.inputValue("[data-key=Width]"), "50");
     assert.deepEqual(errors, []);
     for (const file of [
+      "cage-download.glb",
       "download.glb",
       "Vera_LOD0.glb",
       "Vera_LOD1.glb",

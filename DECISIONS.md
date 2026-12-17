@@ -1,6 +1,6 @@
 # Phase 0 · Architecture review
 
-Status: recommendation pending approval. Branch phase-0/audit. The working prototype is preserved in f5c4e8c. No new production geometry, weights or third-party source code was added.
+Historical recommendation. See the Phase 1 preview below. Branch phase-0/audit. The working prototype is preserved in f5c4e8c. No new production geometry, weights or third-party source code was added.
 
 ## Keep and replace
 
@@ -71,3 +71,11 @@ body group 13378 faces 13380 vertices
 The legacy default fails the geometry gate with 1,299 exactly zero-area triangles. Single-use index edges include UV splits and intentional boundaries. They cannot be counted as holes without geometric classification.
 
 Inspected local/compare.png, local/shock.png, local/rig.png, local/fit0.png and local/style0.png. The painted reference has more broken edges and a more convincing orbit. Shock exposes a dark patch with no teeth, and the iris stretches. The posed shoulder shows a hard junction. Fitting keeps the same hairstyle. Both photos reuse fitting measurements in the existing regression, so no independent likeness claim is warranted. Legacy FaceMesh returned a result on four selected art files including one collage. All four hit at least one slider limit. This does not validate the planned Tasks model. No production FPS, VRAM or latency claim yet.
+
+## Phase 1 preview · fixed skin and stylized panels
+
+The default path loads a baked master. The 80-edge ICT ring and 48-edge HM08 ring connect through 16 transition sectors of four quads each. Both rings use shared indices. One offline relaxation pass distributes the transition across neighboring loops. The connected skin has 22,412 quads. All components together have 64,716 vertices and 64,496 quads before hair. The oral and eye submeshes include intentional source boundaries and require a separate intersection and visibility pass. The master uses a stable diagonal choice for GLB triangulation. The runtime adds offsets, with one skeleton and fixed skin assignments.
+
+The angular face direction comes from a separate morph defined on the master. Hair uses beveled sections and masked PNG brush cards. The clay toggle hides the cards and paints. The eye and garment texture panels are projection-based and overlap in UV space. They serve the preview and require an unwrap for independent painting. The tongue target currently affects the front of the combined gum/tongue group. The 52 channels require calibration and collision testing under combined poses. The 100 identity basis files remain outside this milestone.
+
+From the repository root, the optional authoring sequence is .venv\Scripts\python author/fetch.py followed by .venv\Scripts\python author/bake.py. Run it only to rebuild the included asset. Tests use the prebuilt master and require no third-party asset downloads.

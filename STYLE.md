@@ -35,3 +35,9 @@ These are proposed sculpt ranges estimated visually, not measured population sta
 ## Phase 5 selection
 
 Render the same neutral head, identical camera, lights, hair, expression and pose. Change only material direction. A uses restrained stone planes and thin ink. B uses warmer gouache and cool sockets. C uses crisp poster-like facets and sparse high-chroma accents. Show frontal, three-quarter and profile views plus the exported material. Wait for a selection before locking the look.
+
+## Geometry review from the new paired references
+
+Judge the unpainted mesh first. Use the neutral plane diagram, grey bust and three-quarter clay bob to judge structure. Match the angle of the zygomatic break, the inset orbital wedge, the straight nose flank, the jaw corner and the flat front of the chin. Look for these at the same camera and in silhouette under a reversed light. A clay render with many tiny facets on a sphere still fails the broad-plane test.
+
+Use the painted busts for brush direction, local color and where to soften a plane break. Keep irises seated under the upper lids. Group the fringe into thick sections with cut ends, wedges and controlled negative space. Fine strand marks belong on a small number of transparent PNG brush cards. Check clump readability with those cards hidden. The new hexagon control toggles this clay inspection in the studio.

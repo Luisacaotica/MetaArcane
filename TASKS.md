@@ -3,7 +3,10 @@
 Each phase gets its own branch, commands, outputs and inspected renders. Keep evidence with private inputs in local/. Stop after two failures with the same approach and propose a different one. Keep the repository private. Historical checks below are for the legacy generator only.
 
 - [x] 0 · Audit existing code, compare pinned candidates and document the neck transition, license inventory and visual direction. Re-run prototype checks and inspect renders. See DECISIONS.md, LICENSES.md and STYLE.md.
-- [ ] Obtain approval for the fixed head/body choice before Phase 1.
+- [x] Begin the ICT / HM08 fixed cage preview on phase-1/fixed-cage.
+- [x] Join 80 and 48 edge rings, check closed directed edge incidence and inspect matching clay and painted views. Verify 52 channels, fixed UVs across two presets, normalized weights and a validated GLB.
+- [x] Replace individual hair geometry in the default style with large beveled panels and masked PNG brush cards.
+- [ ] Inspect the remaining interior boundaries and the tongue, eyelid closure, ear detail and brow silhouette. Check full range of motion under multiple lights and verify the neck at every extreme. Keep Phase 1 open until these checks pass.
 - [ ] 1 · Author a single adult quad master with welded neck, closed mouth bag, eyes and oral components. Remove unwanted anatomy. Freeze vertex order, UVs, rest pose and weight maps. Require zero non-finite values, degenerate faces, flipped normals and unexplained boundaries. Verify normalized weights, seam continuity and range of motion.
 - [ ] 2 · Implement identity, style and body offsets. Hash topology and UVs across every morph. Run 1,000 seeded slider combinations with lip, eyelid, teeth and tongue intersection checks. Measure slider updates under 100 ms.
 - [ ] 3 · Map all 52 ARKit names, visemes and joy, anger, sorrow, shock, wink, disgust, fear, contempt and smirk. Check region masks, duplicate motion, lip seals, mouth interior and eyelid closure at every eye size. Inspect front, three-quarter and side sheets for every expression.
