@@ -61,6 +61,26 @@ class FixedMesh(unittest.TestCase):
         self.assertEqual(doc["materials"][-1]["alphaMode"], "MASK")
         self.assertEqual(len(doc["images"]), 3)
         self.assertEqual(doc["meshes"][0]["extras"]["targetNames"], NAMES)
+        # Check the actual exported profile. Area checks alone missed a
+        # reversal between the lower lip and the chin during jaw travel.
+        from cage import LOOKUP
+
+        prim = doc["meshes"][0]["primitives"][0]
+        rest = a(prim["attributes"]["POSITION"])
+
+        def motion(name):
+            return a(prim["targets"][NAMES.index(name)]["POSITION"])
+
+        x, y, z = REST[LOOKUP].T
+        samples = np.where((abs(x) < 0.15) & (y < -8.5) & (y > -11.3) & (z > 9.3))[0]
+        samples = samples[np.argsort(-y[samples])]
+        self.assertGreaterEqual(len(samples), 4)
+        for t in np.linspace(0, 1, 11):
+            posed = rest + t * motion("jawOpen")
+            self.assertTrue((np.diff(posed[samples, 1]) <= 0).all())
+            self.assertGreater(posed[samples[0], 1] - posed[samples[-1], 1], 0.014)
+        self.assertLess(abs(motion("mouthClose")).max(), 0.001)
+        self.assertLess(abs(motion("tongueOut")[z > 8.4]).max(), 1e-6)
         for mesh in doc["meshes"]:
             prim = mesh["primitives"][0]
             v = {k: a(i) for k, i in prim["attributes"].items()}

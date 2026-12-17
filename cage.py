@@ -333,6 +333,32 @@ class Surface:
         )
 
 
+def jaw_motion(p, d):
+    # The captured delta fades out halfway down the chin. Replace that
+    # gradient with a hinge about the mandibular condyles in bind space.
+    x, y, z = REST.T
+    h = p[:, 1] - np.median((p[:, 1] - y)[abs(y) < 0.1]) + 3.6
+    depth = p[:, 2] + 0.7
+    angle = 0.245
+    c, s = np.cos(angle), np.sin(angle)
+    hinge = np.column_stack(
+        [np.zeros(len(p)), (c - 1) * h - s * depth, s * h + (c - 1) * depth]
+    )
+    d *= 0.76
+    # Translate the hinge forward slightly as it rotates. Let the throat
+    # follow vertically while preserving clearance behind the jaw.
+    hinge[:, 2] = (hinge[:, 2] + 0.65) * smooth((z - 3.1) / 5.8)
+    lower = (
+        np.maximum(smooth((-y - 7.25) / 1.45), smooth((-d[:, 1] - 0.9) / 1.4))
+        * smooth((z - 1) / 4)
+        * smooth((y + 17) / 4)
+    )
+    lower *= smooth((6.2 - abs(x)) / 2.8)
+    lower[COMP != 0] = 0
+    lower[(COMP >= 18) & (COMP <= 33)] = 1
+    d[:] = d * (1 - lower[:, None]) + hinge * lower[:, None]
+
+
 def expressions(cfg, p):
     # Preserve lid travel when the neutral eye opening changes.
     scale = (
@@ -343,6 +369,23 @@ def expressions(cfg, p):
     out = {}
     for name, v in zip(NAMES, DELTA):
         d = v.astype("f") / 3000
+        if name == "jawOpen":
+            jaw_motion(p, d)
+        if name == "mouthClose":
+            # This scan channel is a jaw-open corrective. Only retain
+            # sub-millimetre lip contact when used as a standalone target.
+            d *= 0.021
+        if name == "tongueOut":
+            # The scan's oral mesh also includes gingiva. Keep its outer
+            # walls fixed and limit forward travel to the central pad.
+            x, y, z = REST.T
+            d *= (
+                smooth((1.6 - abs(x)) / 0.85)
+                * smooth((8.4 - z) / 1.4)
+                * smooth((y + 8.4) / 0.8)
+                * smooth((-y - 6.4) / 0.6)
+                * 0.48
+            )[:, None]
         if name.startswith("eyeBlink"):
             d[:, 1] *= 1 + scale * 0.87
         if name.startswith("mouth") or name == "jawOpen":
@@ -473,6 +516,7 @@ def build(cfg, lod=0):
         bones,
         lambda *_: expressions(cfg, p),
         cfg.get("clip"),
+        couple_jaw=True,
     )
 
 

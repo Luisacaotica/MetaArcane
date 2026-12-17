@@ -91,3 +91,7 @@ Run python -m author.bind from the root to regenerate assets/bind.npz after chan
 ## Head inspection revision
 
 New characters start with Bare hair. The full authoring master continues to drive deformation and skin weights. reduction.py removes 15 complete quad strips before rendering and export, leaving 19,854 shell quads and 61,938 total. The fixed GLB passed 1,080 joint samples and 52 channel checks. Directional stretch above 4× rose from 20 to 22 triangles. Combined holdout failures remain open. The test skin can be projected locally with python inspection/test_skin.py. Its approximate frontal alignment is for visual comparison only.
+
+## Jaw motion
+
+The captured chin displacement faded out above the throat, folding the chin at full travel. Blend a hinge rotation into the lower face and test the exported midline at eleven weights. The fixed preview and CSV exporter multiply jawOpen by (1 - mouthClose). External live drivers must apply the same coupling. The standalone closure target provides only a small lip adjustment. Tongue travel is limited inside the shared oral mesh pending a separate articulated tongue.

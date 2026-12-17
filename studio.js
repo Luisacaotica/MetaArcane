@@ -760,7 +760,12 @@ renderer.setAnimationLoop((time) => {
   else if (face)
     for (let [name, i] of Object.entries(face.morphTargetDictionary))
       face.morphTargetInfluences[i] +=
-        0.21 * ((weights[name] || 0) - face.morphTargetInfluences[i]);
+        0.21 *
+        ((weights[name] || 0) *
+          (cfg.fixed && name === "jawOpen"
+            ? 1 - (weights.mouthClose || 0)
+            : 1) -
+          face.morphTargetInfluences[i]);
   controls.update();
   renderer.render(scene, cam);
 });

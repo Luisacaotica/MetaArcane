@@ -55,7 +55,7 @@ class Mesh:
         return p, c.clip(0, 1), f, n, t, b
 
 
-def export(meshes, bones, morphs, clip=None):
+def export(meshes, bones, morphs, clip=None, couple_jaw=False):
     buf = bytearray()
     doc = dict(
         asset=dict(version="2.0", generator="MetaArcane"),
@@ -197,6 +197,11 @@ def export(meshes, bones, morphs, clip=None):
                 from motion import read_clip
 
                 times, frames = read_clip(clip, list(targets))
+                if couple_jaw:
+                    names = list(targets)
+                    frames[:, names.index("jawOpen")] *= (
+                        1 - frames[:, names.index("mouthClose")]
+                    )
                 doc["animations"] = [
                     dict(
                         name="Capture",
