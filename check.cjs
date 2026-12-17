@@ -42,6 +42,18 @@ const validator = require("gltf-validator");
       await (await dl).saveAs("local/" + path);
     }
     await snap("ui");
+    if (fs.existsSync("refs")) {
+      const imgs = fs
+        .readdirSync("refs")
+        .filter((x) => x.endsWith(".jpg"))
+        .sort();
+      if (imgs.length > 17) {
+        await choose("#compare", "refs/" + imgs[17]);
+        await page.waitForSelector("#board img");
+        await snap("compare");
+        await page.click("#unpin");
+      }
+    }
     await page.click("#full");
     await snap("full");
     await page.click("#portrait");
@@ -57,7 +69,12 @@ const validator = require("gltf-validator");
     for (const key of await page.locator("#library option").allTextContents()) {
       if (key.includes("…")) continue;
       await page.selectOption("#library", key);
-      assert(await page.locator("[data-key]").evaluateAll(els => els.some(el => +el.value > 0)), key);
+      assert(
+        await page
+          .locator("[data-key]")
+          .evaluateAll((els) => els.some((el) => +el.value > 0)),
+        key,
+      );
     }
     await page.click("#fit");
     await choose("#capture", "sample.csv");
@@ -116,4 +133,3 @@ const validator = require("gltf-validator");
     await browser.close();
   }
 })();
-

@@ -56,10 +56,23 @@
         </footer>
       </aside>
       <section>
+        <div id="board" hidden>
+          <img draggable="false" alt="Pinned reference" />
+          <div>
+            <button id="changeRef" title="Choose reference">
+              <i data-lucide="image-plus"></i></button
+            ><button id="refReset" title="Reset reference">
+              <i data-lucide="scan"></i></button
+            ><button id="unpin" title="Close comparison">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
         <div id="viewport"></div>
         <div class="views">
           <button id="portrait" class="active">Portrait</button
-          ><button id="full">Full body</button>
+          ><button id="full">Full body</button
+          ><button id="compare"><i data-lucide="columns-2"></i>Compare</button>
         </div>
         <div class="tools">
           <button id="center" title="Center front">

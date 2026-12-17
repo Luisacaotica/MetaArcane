@@ -7,18 +7,20 @@ const $ = (s) => document.querySelector(s),
 const defaults = {
   Stylize: 76,
   Width: 50,
-  Jaw: 43,
+  Jaw: 56,
   Cheeks: 50,
   "Eye size": 50,
+  Gaze: 34,
+  "Iris size": 40,
   Spacing: 50,
   Openness: 50,
   Tilt: 65,
   "Brow height": 50,
-  "Nose width": 50,
+  "Nose width": 56,
   "Nose length": 50,
-  "Lip width": 50,
+  "Lip width": 36,
   "Mouth height": 50,
-  Fullness: 58,
+  Fullness: 72,
   Height: 50,
   Shoulders: 50,
   Waist: 50,
@@ -26,9 +28,9 @@ const defaults = {
   Brushwork: 64,
   Freckles: 32,
   Wrinkles: 20,
-  skin: "ce896d",
-  hair: "73243c",
-  iris: "51bfae",
+  skin: "e9b59e",
+  hair: "254962",
+  iris: "4d8cb4",
   cut: "Sweep",
   lod: 0,
 };
@@ -63,11 +65,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.minDistance = 0.29;
 controls.maxDistance = 6;
-const key = new T.DirectionalLight(0xffedf0, 2.13),
-  rim = new T.DirectionalLight(0x89deff, 3.1);
+const key = new T.DirectionalLight(0xfff1ec, 2.31),
+  rim = new T.DirectionalLight(0x89deff, 5.5);
 key.position.set(-4, 6, 5);
 rim.position.set(3, 2, -3);
-scene.add(key, rim, new T.HemisphereLight(0xfff7f4, 0xc6a5ca, 1.32));
+scene.add(key, rim, new T.HemisphereLight(0xfff4ee, 0xedbfd2, 1.46));
 new ResizeObserver(() => {
   cam.aspect = box.clientWidth / box.clientHeight;
   cam.updateProjectionMatrix();
@@ -75,12 +77,12 @@ new ResizeObserver(() => {
 }).observe(box);
 function focus(front = false) {
   const h = 1.5 + 0.004 * cfg.Height;
-  controls.target.set(0, full ? h * 0.45 : h - 0.188, 0);
+  controls.target.set(0, full ? h * 0.45 : h - 0.159, 0);
   cam.position
     .copy(controls.target)
     .add(
-      new T.Vector3(front ? 0 : 0.17, 0.022, 1).multiplyScalar(
-        full ? h * 2.37 : 0.915,
+      new T.Vector3(front ? 0 : 0.126, 0.012, 1).multiplyScalar(
+        full ? h * 2.37 : 0.813,
       ),
     );
   controls.update();
@@ -121,6 +123,8 @@ async function refresh() {
         scene.remove(model);
         model.traverse((o) => {
           o.geometry?.dispose();
+          o.material?.map?.dispose();
+          o.skeleton?.dispose();
           o.material?.dispose();
         });
       }
@@ -198,9 +202,9 @@ $("#lod").onchange = (e) => {
   refresh();
 };
 const colors = {
-  skin: ["f5c5a7", "ce896d", "b97652", "965737", "673e33", "462e29"],
-  hair: ["241c2e", "73243c", "bd5328", "dcb574", "254b60", "7260a2"],
-  iris: ["51bfae", "567899", "98a151", "b47b41", "613923", "9574db"],
+  skin: ["f5c5a7", "e9b59e", "b97652", "965737", "673e33", "462e29"],
+  hair: ["241c2e", "254962", "bd5328", "dcb574", "254b60", "7260a2"],
+  iris: ["4d8cb4", "567899", "98a151", "b47b41", "613923", "9574db"],
 };
 const tabs = {
   Face: "scan-face",
@@ -212,7 +216,15 @@ const tabs = {
 const groups = {
   Face: {
     Structure: ["Stylize", "Width", "Jaw", "Cheeks"],
-    Eyes: ["Eye size", "Spacing", "Openness", "Tilt", "Brow height"],
+    Eyes: [
+      "Eye size",
+      "Spacing",
+      "Gaze",
+      "Iris size",
+      "Openness",
+      "Tilt",
+      "Brow height",
+    ],
     Nose: ["Nose width", "Nose length"],
     Mouth: ["Lip width", "Fullness", "Mouth height"],
   },
@@ -587,7 +599,7 @@ $("#load").onclick = () =>
     const data = JSON.parse(await f.text());
     const next = { ...defaults };
     for (let [k, v] of Object.entries(defaults)) {
-      const x = data.cfg[k];
+      const x = data.cfg[k] ?? v;
       if (
         typeof v === "number"
           ? !Number.isFinite(x) || x < 0 || x > 100
@@ -639,3 +651,61 @@ renderer.setAnimationLoop((time) => {
   controls.update();
   renderer.render(scene, cam);
 });
+
+// Reference images remain browser-local and independent of portrait fitting.
+const board = $("#board"),
+  ref = $("#board img");
+let scale = 1,
+  panX = 0,
+  panY = 0;
+function place() {
+  ref.style.transform =
+    "translate(" + panX + "px," + panY + "px) scale(" + scale + ")";
+}
+function resetRef() {
+  scale = 1;
+  panX = panY = 0;
+  place();
+}
+function closeRef() {
+  URL.revokeObjectURL(ref.src);
+  ref.removeAttribute("src");
+  board.hidden = true;
+  $("#compare").classList.remove("active");
+}
+function chooseRef() {
+  pick("image/*", async (file) => {
+    const uri = URL.createObjectURL(file);
+    const im = new Image();
+    im.src = uri;
+    try {
+      await im.decode();
+    } catch {
+      URL.revokeObjectURL(uri);
+      throw Error("Choose a readable image");
+    }
+    closeRef();
+    resetRef();
+    ref.src = uri;
+    board.hidden = false;
+    $("#compare").classList.add("active");
+  });
+}
+$("#compare").onclick = () => (board.hidden ? chooseRef() : closeRef());
+$("#changeRef").onclick = chooseRef;
+$("#refReset").onclick = resetRef;
+$("#unpin").onclick = closeRef;
+ref.onpointerdown = (e) => ref.setPointerCapture(e.pointerId);
+ref.onpointermove = (e) => {
+  if (ref.hasPointerCapture(e.pointerId)) {
+    panX += e.movementX;
+    panY += e.movementY;
+    place();
+  }
+};
+ref.onwheel = (e) => {
+  e.preventDefault();
+  scale = Math.max(0.4, Math.min(8, scale * Math.exp(-e.deltaY * 0.001)));
+  place();
+};
+ref.ondblclick = resetRef;

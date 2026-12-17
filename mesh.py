@@ -131,6 +131,10 @@ def export(meshes, bones, morphs, clip=None):
                 joints[mask, 1] = keys.index(parent)
                 w[mask, 1] = 0.5 * np.clip(1 - dist / 10, 0, 1)
                 w[mask, 0] = 1 - w[mask, 1]
+        neck = (b == "Chest") & (p[:, 1] > bones["Neck"][1][1])
+        joints[neck, 1] = keys.index("Neck")
+        w[neck, 1] = np.clip((p[neck, 1] - bones["Neck"][1][1]) / 7, 0, 1)
+        w[neck, 0] = 1 - w[neck, 1]
         joints[w == 0] = 0
         attrs = dict(
             POSITION=put(p * 0.01, bounds=True),
@@ -142,6 +146,30 @@ def export(meshes, bones, morphs, clip=None):
         prim = dict(attributes=attrs, indices=put(f.ravel(), "SCALAR", "I"), material=0)
         data = dict(name=name, primitives=[prim])
         if name == "Face":
+            doc["images"] = [
+                dict(bufferView=len(doc["bufferViews"]), mimeType="image/png")
+            ]
+            doc["bufferViews"].append(
+                dict(buffer=0, byteOffset=len(buf), byteLength=len(mesh.png))
+            )
+            buf.extend(mesh.png)
+            buf.extend(bytes(-len(buf) % 4))
+            doc["textures"] = [dict(source=0, sampler=0)]
+            doc["samplers"] = [dict(wrapS=33071, wrapT=33071)]
+            doc["materials"].append(
+                dict(
+                    doubleSided=True,
+                    pbrMetallicRoughness=dict(
+                        metallicFactor=0,
+                        roughnessFactor=0.82,
+                        baseColorTexture=dict(index=0),
+                    ),
+                )
+            )
+            prim["material"] = 1
+            uv = np.full((len(p), 2), 0.004)
+            uv[t == "skin"] = mesh.uv
+            attrs["TEXCOORD_0"] = put(uv, "VEC2")
             targets = morphs(p, t)
             if clip:
                 from motion import read_clip
