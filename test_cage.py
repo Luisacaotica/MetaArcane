@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from cage import DELTA, NAMES, REST, SHELL, F, Q, build, deform, rig
+from cage import FIT_PATH, DELTA, NAMES, REST, SHELL, F, Q, build, deform, rig
 from test_studio import inspect
 
 
@@ -18,7 +18,10 @@ class FixedMesh(unittest.TestCase):
         reverse = edges[:, 1].astype("int64") * len(REST) + edges[:, 0]
         np.testing.assert_array_equal(np.sort(forward), np.sort(reverse))
         self.assertEqual(len(forward), len(np.unique(forward)))
-        for cfg in [{}, {"Stylize": 0}]:
+        presets = [{}, {"Stylize": 0}]
+        if FIT_PATH.is_file():
+            presets += [dict(cfg, **{"Surface fit": 100}) for cfg in presets]
+        for cfg in presets:
             p, Y = deform(cfg)
             self.assertTrue(np.isfinite(p).all())
 
@@ -37,7 +40,7 @@ class FixedMesh(unittest.TestCase):
         print(
             "Closed skin shell,",
             len(skin),
-            "quads. No zero-area or reversed triangles on both tested presets.",
+            "quads. No zero-area or reversed triangles on all tested presets.",
         )
 
     def test_atlas(self):

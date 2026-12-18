@@ -49,6 +49,8 @@ if __name__ == "__main__":
 
     for style, size, opening in product((0, 95), (0, 50, 100), (0, 50, 100)):
         cfg = {"Stylize": style, "Eye size": size, "Openness": opening}
+        if "--fit" in sys.argv:
+            cfg["Surface fit"] = 100
         p, h = deform(cfg)
         targets = expressions(cfg, p)
         rest = p[LOOKUP] - [0, h, 0]

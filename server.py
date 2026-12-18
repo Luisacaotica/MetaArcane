@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 import numpy as np
 
-from cage import build as build_fixed
+from cage import FIT_PATH, build as build_fixed
 from character import build
 
 
@@ -58,6 +58,9 @@ def fit(data):
     return {k: round(float(np.clip(v, 0, 1)) * 100, 1) for k, v in values.items()}
 
 
+REFERENCE = Path("ref3dmodel/Betterapproach/face_aproximation.glb")
+
+
 class Handler(BaseHTTPRequestHandler):
     def send(self, data, mime):
         self.send_response(200)
@@ -73,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
         if path not in (
             "index.html",
             "studio.js",
+            "overlay.html",
+            "overlay.js",
             "style.css",
             "node_modules/lucide/dist/umd/lucide.min.js",
         ) and not path.startswith(
@@ -105,6 +110,11 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 20_000_000:
                 raise ValueError("Choose a file under 20 MB")
             data = self.rfile.read(size)
+            if self.path == "/features":
+                flags = {"fit": FIT_PATH.is_file(), "overlay": REFERENCE.is_file()}
+                return self.send(json.dumps(flags).encode(), "application/json")
+            if self.path == "/reference":
+                return self.send(REFERENCE.read_bytes(), "model/gltf-binary")
             if self.path == "/fit":
                 return self.send(json.dumps(fit(data)).encode(), "application/json")
             if self.path == "/validate":

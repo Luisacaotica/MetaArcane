@@ -35,6 +35,21 @@ const defaults = {
   cut: "Bare",
   lod: 0,
 };
+const features = await fetch("/features", {
+  method: "POST",
+  headers: { "X-Studio": "1" },
+  body: "{}",
+})
+  .then((r) => r.json())
+  .catch(() => ({}));
+if (features.fit) defaults["Surface fit"] = 0;
+if (features.overlay) {
+  const compare = document.createElement("button");
+  compare.textContent = "Overlay";
+  compare.title = "Compare the default head and surface fit with Meshy";
+  compare.onclick = () => window.open("/overlay.html", "_blank", "noopener");
+  $("#undo").before(compare);
+}
 let cfg = { ...defaults },
   page = "Face",
   history = [],
@@ -53,6 +68,11 @@ let mixer,
   action,
   loaded = false,
   testing = false;
+if (
+  features.fit &&
+  new URLSearchParams(location.search).get("surface") === "100"
+)
+  cfg["Surface fit"] = 100;
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(30, 1, 0.01, 50),
   renderer = new T.WebGLRenderer({
@@ -289,7 +309,7 @@ $("#reset").onclick = () => {
 $("#random").onclick = () => {
   checkpoint();
   for (let k in defaults)
-    if (typeof defaults[k] === "number" && k !== "lod")
+    if (typeof defaults[k] === "number" && k !== "lod" && k !== "Surface fit")
       cfg[k] = Math.round(14 + 72 * Math.random());
   for (let k in colors)
     cfg[k] = colors[k][Math.floor(Math.random() * colors[k].length)];
@@ -316,7 +336,13 @@ const tabs = {
 };
 const groups = {
   Face: {
-    Structure: ["Stylize", "Width", "Jaw", "Cheeks"],
+    Structure: [
+      "Stylize",
+      "Width",
+      "Jaw",
+      "Cheeks",
+      ...(features.fit ? ["Surface fit"] : []),
+    ],
     Eyes: [
       "Eye size",
       "Spacing",

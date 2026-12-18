@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>MetaArcane · Surface comparison</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 3vw;
+        max-width: 1750px;
+        background: #10141c;
+        color: #edf3fa;
+        font: 15px system-ui;
+      }
+      header,
+      nav,
+      label,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: clamp(22px, 2.3vw, 35px);
+        letter-spacing: -1px;
+        font-weight: 550;
+        margin: 0;
+      }
+      a {
+        color: #a0ebef;
+        text-decoration: none;
+      }
+      nav {
+        margin: 24px 0;
+      }
+      button {
+        font: inherit;
+        background: #202835;
+        color: inherit;
+        border: 1px solid #354051;
+        border-radius: 7px;
+        padding: 8px 13px;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: #ace8ea;
+        color: #131c25;
+      }
+      input {
+        accent-color: #7ee5ea;
+      }
+      output {
+        min-width: 42px;
+      }
+      main {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      figure {
+        position: relative;
+        margin: 0;
+        background: radial-gradient(#344151, #1b222f);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      figcaption {
+        position: absolute;
+        left: 14px;
+        top: 12px;
+        color: #d3dfec;
+        font: 13px monospace;
+      }
+      footer {
+        margin: 16px 0;
+        color: #b2c0d3;
+      }
+      b {
+        font-weight: 600;
+        color: #ffae64;
+      }
+      strong {
+        color: #5de8fa;
+      }
+      #status {
+        color: #ffd197;
+      }
+      @media (max-width: 720px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Surface comparison</h1>
+      <a href="/">Back to studio</a>
+    </header>
+    <nav>
+      <div>
+        <button id="original" aria-pressed="true">Original</button>
+        <button id="fit" aria-pressed="false" disabled>Surface fit</button>
+      </div>
+      <label
+        >Head opacity
+        <input type="range" id="alpha" value="45" min="0" max="100" /><output
+          >45%</output
+        ></label
+      >
+      <label><input type="checkbox" id="edges" checked />Contours</label>
+      <label><input type="checkbox" id="paint" />Painted</label>
+      <a href="/?surface=100" hidden>Open fitted head ↗</a>
+    </nav>
+    <div id="status" role="status">
+      Rendering the local reference and neutral head…
+    </div>
+    <main></main>
+    <footer>
+      <span><b>● Meshy</b> &nbsp; / &nbsp; <strong>● Original</strong></span
+      ><span>Orthographic · Same scale and eye line across all views</span>
+    </footer>
+    <script type="module" src="/overlay.js"></script>
+  </body>
+</html>

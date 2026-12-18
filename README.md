@@ -47,3 +47,26 @@ node check.cjs
 ```
 
 Optional private input folders are **refs/** and **character test/**. The latter accepts JPGs for the portrait regression. Local screenshots, GLBs and JSON go to **local/**. These folders are ignored by Git.
+
+### Local head comparison
+
+The optional **Overlay** button compares the default neutral head with
+`ref3dmodel/Betterapproach/face_aproximation.glb`. It uses the same scale,
+eye line and rotation center for all three cameras. The comparison ignores
+unsaved studio edits. Use 0% for Meshy alone and 100% for the studio head.
+
+Run `python -m author.align` from the project root to build
+`local/hero/fit.npy`, then refresh the studio. The fitter is calibrated for
+this particular local GLB, its unsigned short geometry, and the current
+vertex order. Regenerate after changing the neutral sculpt. The reported
+distances are one-way nearest sample estimates over a fixed front region.
+They do not measure feature correspondence or texture quality.
+
+**Face → Structure → Surface fit** blends this local displacement into the
+fixed mesh before export. Presets store only the strength, so reproducing
+them requires the same local fit. The default is zero.
+
+With the local asset present, run `python qa/blinks.py --fit` and
+`python -m unittest test_cage`. With the server running, use
+`node qa/overlay.cjs 8768` (substitute the running port) to capture the
+comparison views under `local/hero/` and test the link to the fitted head.

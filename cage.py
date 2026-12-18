@@ -250,6 +250,9 @@ def cheek_planes():
 CHEEK = cheek_planes()
 
 
+FIT_PATH = Path(__file__).parent / "local/hero/fit.npy"
+
+
 def deform(cfg):
     def val(k, d=50):
         return cfg.get(k, d) * 0.01 - 0.5
@@ -403,6 +406,14 @@ def deform(cfg):
     Y = cfg.get("Height", 50) * 0.4 + 138
     p[:, 1] += Y + np.minimum(y + 16, 0) * ((Y - 16) / 143.676 - 1)
     p[:, 1] -= 2.1 * smooth((y + 22) / 10.5)
+    strength = np.clip(float(cfg.get("Surface fit", 0)), 0, 100)
+    if strength:
+        delta = np.load(FIT_PATH, allow_pickle=False)
+        if delta.shape != p.shape or not np.isfinite(delta).all():
+            raise ValueError(
+                "Rebuild the local surface fit with python -m author.align"
+            )
+        p += delta * (strength / 100)
     return p, Y - 2.1
 
 
@@ -493,7 +504,7 @@ def expressions(cfg, p):
             neutral = 1 - cfg.get("Stylize", 95) / 100
             travel = 1 + scale * 0.87 + max(0, scale - 0.32) * 0.36
             d[:, 1] *= travel * (1 + 0.145 * neutral * smooth((scale + 0.43) / 0.35))
-        if name.startswith("mouth") or name == "jawOpen":
+        if name.startswith(("mouth", "jaw")):
             # Teeth move as rigid arches. The skin offsets inherited from
             # the face scan would otherwise crush individual incisors.
             for mask in dental_arches:
@@ -504,6 +515,8 @@ def expressions(cfg, p):
                 if np.linalg.det(left @ right) < 0:
                     left[:, -1] *= -1
                 d[mask] = x @ left @ right + dst.mean(0) - src
+            protect_lips(p, d)
+        if name == "tongueOut":
             protect_lips(p, d)
         out[name] = d[LOOKUP]
     return out
