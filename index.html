@@ -34,7 +34,7 @@
     label {
       font: inherit;
       color: inherit;
-      padding: 8px 13px;
+      padding: 8px 8px;
       background: #171c23;
       border: 1px solid #455360;
       border-radius: 7px;
@@ -53,14 +53,16 @@
     }
   </style>
   <header>
-    <b>LUISA &nbsp; / &nbsp; 01</b><button>Front</button><button>¾ View</button
-    ><button>Profile</button
-    ><label><input checked type="checkbox" /> Eyes</label
-    ><label><input checked type="checkbox" /> Brows</label>
+    <b>LUISA &nbsp; / &nbsp; 01</b><button>Frente</button><button>¾</button
+    ><button>Perfil</button
+    ><label><input checked type="checkbox" /> Olhos</label
+    ><label><input checked type="checkbox" /> Sobranc.</label>
+    <label><input checked type="checkbox" /> Mapa</label>
+    <label><input checked type="checkbox" /> Loops</label>
   </header>
   <footer>
-    <span></span>Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp;
-    Right drag to pan
+    <span></span>Arraste para girar &nbsp; · &nbsp; Scroll para zoom &nbsp; ·
+    &nbsp; Botão direito para mover
   </footer>
   <script type="importmap">
     { "imports": { "three": "/node_modules/three/build/three.module.js" } }
@@ -68,7 +70,7 @@
   <script type="module">
     import * as T from "three";
     import { OrbitControls } from "/node_modules/three/examples/jsm/controls/OrbitControls.js";
-    const { points, groups } = await (
+    const { points, groups, colors, rings } = await (
       await fetch("/local/luisa/head.json")
     ).json();
     const scene = new T.Scene(),
@@ -118,9 +120,52 @@
       mesh.add(
         new T.LineSegments(lines, new T.LineBasicMaterial({ color: 0x101823 })),
       );
+      if (name === "Head") {
+        const colored = geo.toNonIndexed();
+        const rgb = [];
+        for (const color of colors) {
+          const c = new T.Color(color);
+          for (let j = 0; j < 6; j++) rgb.push(c.r, c.g, c.b);
+        }
+        colored.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+        const material = mesh.material.clone();
+        material.vertexColors = true;
+        material.color.set(0xffffff);
+        const map = () => {
+          mesh.geometry = colored;
+          mesh.material = material;
+        };
+        const plain = mesh.material;
+        mesh.userData.toggle = (on) => {
+          if (on) map();
+          else {
+            mesh.geometry = geo;
+            mesh.material = plain;
+          }
+        };
+        map();
+      }
       scene.add(mesh);
       objects.push(mesh);
     }
+    const paths = new T.Group();
+    for (const ring of rings) {
+      const curve = new T.CurvePath();
+      for (let i = 1; i < ring.length; i++)
+        curve.add(
+          new T.LineCurve3(
+            new T.Vector3(...points[ring[i - 1]]),
+            new T.Vector3(...points[ring[i]]),
+          ),
+        );
+      paths.add(
+        new T.Mesh(
+          new T.TubeGeometry(curve, ring.length * 10, 0.0016, 6, true),
+          new T.MeshBasicMaterial({ color: 0xfff6c8 }),
+        ),
+      );
+    }
+    scene.add(paths);
     const key = new T.DirectionalLight(0xfff5eb, 2);
     key.position.set(-3, 4, 4);
     scene.add(key, new T.HemisphereLight(0xedf6ff, 0x989ba7, 1.6));
@@ -142,7 +187,11 @@
     document.querySelectorAll("input").forEach(
       (el, i) =>
         (el.onchange = () => {
-          objects[1 + i * 2].visible = objects[2 + i * 2].visible = el.checked;
+          if (i === 2) objects[0].userData.toggle(el.checked);
+          else if (i === 3) paths.visible = el.checked;
+          else
+            objects[1 + i * 2].visible = objects[2 + i * 2].visible =
+              el.checked;
           render();
         }),
     );
@@ -152,7 +201,7 @@
     );
     onresize = () => {
       const a = innerWidth / innerHeight,
-        h = Math.max(0.615, 0.56 / a);
+        h = Math.max(0.65, 0.56 / a);
       Object.assign(cam, { left: -a * h, right: a * h, top: h, bottom: -h });
       cam.updateProjectionMatrix();
       r.setSize(innerWidth, innerHeight);
@@ -160,9 +209,11 @@
     };
     document.querySelector("span").textContent =
       groups.Head.filter((f) => f.length === 4).length +
-      " head quads   ·   " +
+      " quads   ·   " +
       groups.Head.filter((f) => f.length === 3).length +
-      " triangles";
+      " triângulos · " +
+      rings.length +
+      " loops";
     buttons[1].click();
     onresize();
   </script>
