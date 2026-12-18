@@ -298,6 +298,9 @@ def deform(cfg):
     for _ in range(5):
         p[:cut] += 0.32 * influence * (average @ p[:cut] - p[:cut])
     p[:, 0] *= 1 - 0.105 * style * smooth((y + 22) / 6) * smooth((-y - 9) / 3)
+    # Recess the upper throat behind the chin, fading into the clavicles.
+    throat = smooth((-y - 9.6) / 3.8) * smooth((y + 24) / 8) * smooth((8 - a) / 3)
+    p[:, 2] -= style * throat * (0.73 + 0.75 * smooth((z + 3) / 6))
     Y = cfg.get("Height", 50) * 0.4 + 138
     p[:, 1] += Y + np.minimum(y + 16, 0) * ((Y - 16) / 143.676 - 1)
     p[:, 1] -= 2.1 * smooth((y + 22) / 10.5)
