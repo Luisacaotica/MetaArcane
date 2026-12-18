@@ -57,6 +57,8 @@ def eyebrows(surface, p, rest, faces, lookup, targets):
     relief = np.array([0.035, 0.22, 0.19, 0.03])[:, None] * np.minimum(
         1, (hi - lo) / 0.55
     )
+    # Keep the narrow tail clear of the curved temple between anchors.
+    relief += 0.06 * np.clip((x - 4.8) / 0.75, 0, 1)
     pos[:, 2] += np.tile(relief.ravel(), 2)
     idx = np.arange(u.size).reshape(u.shape)
     a, b, c, d = [

@@ -29,3 +29,7 @@ The default export passed 1,080 single-joint area samples and 52 isolated expres
 
 All ten fitted pose sequences passed edge strain. The independent set failed waving, reaching forward, stepping up, walking, stepping sideways, kneeling and sitting. The worst forward reach exceeded 2.25×. Keep visual approval open. Recheck the dark rear teeth, hair streaks, density change under the jaw and pinching at the shoulder and bent hip. A successful audit of the default GLB gives no assurance about arbitrary identity sliders or combined expressions.
 
+
+## Eyelid visibility
+
+Run python qa/blinks.py to sample the reduced face and eye geometry orthographically at 0.2 mm spacing. Test each eye at open, half and full blink across Stylize 0 and 95, eye size 0/50/100 and openness 0/50/100. Reject any visible globe sample at full closure or a non-decreasing visible area. This checks frontal visibility in the generator. Inspect angled renders separately for intersections and painted lash distortion.

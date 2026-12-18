@@ -271,6 +271,19 @@ def deform(cfg):
         * (a < 20)
     )
     p[:, 0] += x * 0.19 * val("Shoulders") * smooth((a - 6) / 9) * smooth((y + 79) / 25)
+    # Follow the scan's upper lid falloff to give the moving rim relief
+    # without enlarging the eyeball or pushing the lower orbital wall.
+    upper = (
+        np.maximum(
+            -DELTA[NAMES.index("eyeBlinkLeft"), :, 1].astype(float),
+            -DELTA[NAMES.index("eyeBlinkRight"), :, 1].astype(float),
+        )
+        / 3000
+    )
+    ridge = smooth((upper - 0.08) / 0.68) * lid * eye
+    p[:, 2] += style * (0.255 * ridge - 0.075 * eye * lid * fall((y - 1.06) / 0.38))
+    # Carry the outer corner higher than the tear duct.
+    p[:, 1] += style * 0.18 * eye * smooth((a - 2.8) / 1.65)
     # Fit the profile as a continuous depth field, including teeth and tongue.
     depth = np.interp(
         y,
@@ -390,7 +403,10 @@ def expressions(cfg, p):
                 * 0.48
             )[:, None]
         if name.startswith("eyeBlink"):
-            d[:, 1] *= 1 + scale * 0.87
+            # The realistic rest pose lacks the upper-lid drop of the stylized sculpt.
+            neutral = 1 - cfg.get("Stylize", 95) / 100
+            travel = 1 + scale * 0.87 + max(0, scale - 0.32) * 0.36
+            d[:, 1] *= travel * (1 + 0.145 * neutral * smooth((scale + 0.43) / 0.35))
         if name.startswith("mouth") or name == "jawOpen":
             # Teeth move as rigid arches. The skin offsets inherited from
             # the face scan would otherwise crush individual incisors.
