@@ -72,6 +72,21 @@ class FixedMesh(unittest.TestCase):
         for key in ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"]:
             delta = a(brows["primitives"][0]["targets"][NAMES.index(key)]["POSITION"])
             self.assertGreater(abs(delta).max(), 0.0001)
+        # The raised lash strips must follow their own eyelid through the
+        # exported track. Separate sides must also support a one-eye wink.
+        detail = brows["primitives"][0]
+        pos = a(detail["attributes"]["POSITION"])
+        triangles = a(detail["indices"]).reshape(-1, 3)
+        for sign, side in [(1, "Left"), (-1, "Right")]:
+            delta = a(detail["targets"][NAMES.index("eyeBlink" + side)]["POSITION"])
+            moving = pos[:, 0] * sign > 0
+            self.assertGreater(-delta[moving, 1].min(), 0.008)
+            self.assertLess(np.abs(delta[~moving, 1]).max(), 0.001)
+            for t in np.linspace(0, 1, 5):
+                va, vb, vc = (pos + t * delta)[triangles].transpose(1, 0, 2)
+                self.assertGreater(
+                    np.linalg.norm(np.cross(vb - va, vc - va), axis=1).min(), 1e-10
+                )
         # Check the actual exported profile. Area checks alone missed a
         # reversal between the lower lip and the chin during jaw travel.
         from cage import LOOKUP

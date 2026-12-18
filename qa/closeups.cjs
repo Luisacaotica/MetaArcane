@@ -93,6 +93,7 @@ const fs = require("node:fs"),
         yaw,
         pose,
         expression,
+        strength = 1,
       ]) => {
         bones.forEach((b) => b.rotation.set(0, 0, 0));
         face.morphTargetInfluences.fill(0);
@@ -101,7 +102,7 @@ const fs = require("node:fs"),
             (pose[2] * Math.PI) / 180;
         if (expression)
           face.morphTargetInfluences[face.morphTargetDictionary[expression]] =
-            1;
+            strength;
         model.traverse((o) => {
           if (o.isMesh) o.visible = o === face || mode === "paint";
         });
@@ -154,6 +155,54 @@ const fs = require("node:fs"),
       knee: ["clay", "ShinL", [0, 0, 0], 0.35, -1.26, ["ShinL", "x", 94]],
       hip: ["clay", "ThighL", [0, 0, 0], 0.37, 1.2, ["ThighL", "x", -73]],
     };
+    if (process.argv.includes("--eyes")) {
+      const rows = await page.evaluate(() => {
+        const sheet = document.createElement("canvas");
+        sheet.width = 1200;
+        sheet.height = 4 * 160;
+        const ctx = sheet.getContext("2d");
+        return (async () => {
+          for (const [row, [mode, yaw]] of [
+            ["paint", 0],
+            ["clay", 0],
+            ["paint", 0.65],
+            ["clay", 0.65],
+          ].entries()) {
+            for (const [col, w] of [0, 0.25, 0.5, 0.75, 1].entries()) {
+              const im = new Image();
+              im.src = window.renderView([
+                mode,
+                "Head",
+                [0.033, 0.098, 0.084],
+                0.065,
+                yaw,
+                null,
+                "eyeBlinkLeft",
+                w,
+              ]);
+              await im.decode();
+              ctx.drawImage(
+                im,
+                0,
+                85,
+                512,
+                342,
+                col * 240,
+                row * 160,
+                240,
+                160,
+              );
+            }
+          }
+          return sheet.toDataURL();
+        })();
+      });
+      fs.writeFileSync(
+        path.join(folder, "eyes.png"),
+        Buffer.from(rows.split(",")[1], "base64"),
+      );
+      return;
+    }
     for (const [name, spec] of Object.entries(views)) {
       const uri = await page.evaluate((v) => window.renderView(v), spec);
       fs.writeFileSync(
