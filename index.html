@@ -1,123 +1,169 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>MetaArcane · Character Studio</title>
-    <link rel="stylesheet" href="style.css" />
-    <link rel="icon" href="data:," />
-    <script src="/node_modules/lucide/dist/umd/lucide.min.js"></script>
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "/node_modules/three/build/three.module.js",
-          "three/addons/": "/node_modules/three/examples/jsm/"
-        }
+  <meta charset="utf-8" /><title>Luisa · Head topology</title>
+  <style>
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 50% 46%, #465261, #171c24 78%);
+      color: #ecedf1;
+      font: 14px system-ui;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 3%;
+      right: 3%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    header {
+      top: 24px;
+    }
+    footer {
+      bottom: 22px;
+      color: #becad3;
+    }
+    b {
+      margin-right: auto;
+      letter-spacing: 3px;
+      font-size: 17px;
+    }
+    button,
+    label {
+      font: inherit;
+      color: inherit;
+      padding: 8px 13px;
+      background: #171c23;
+      border: 1px solid #455360;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button:hover,
+    button.active {
+      background: #b6e6dd;
+      color: #172427;
+    }
+    input {
+      accent-color: #a4e7d8;
+    }
+    span {
+      margin-right: auto;
+    }
+  </style>
+  <header>
+    <b>LUISA &nbsp; / &nbsp; 01</b><button>Front</button><button>¾ View</button
+    ><button>Profile</button
+    ><label><input checked type="checkbox" /> Eyes</label
+    ><label><input checked type="checkbox" /> Brows</label>
+  </header>
+  <footer>
+    <span></span>Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp;
+    Right drag to pan
+  </footer>
+  <script type="importmap">
+    { "imports": { "three": "/node_modules/three/build/three.module.js" } }
+  </script>
+  <script type="module">
+    import * as T from "three";
+    import { OrbitControls } from "/node_modules/three/examples/jsm/controls/OrbitControls.js";
+    const { points, groups } = await (
+      await fetch("/local/luisa/head.json")
+    ).json();
+    const scene = new T.Scene(),
+      cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 20),
+      r = new T.WebGLRenderer({ alpha: true, antialias: true });
+    document.body.append(r.domElement);
+    r.setPixelRatio(Math.min(devicePixelRatio * 1.5, 2));
+    const orbit = new OrbitControls(cam, r.domElement);
+    const objects = [];
+    for (const [name, faces] of Object.entries(groups)) {
+      const geo = new T.BufferGeometry(),
+        tri = [],
+        edges = new Map();
+      for (const face of faces) {
+        for (let i = 2; i < face.length; i++)
+          tri.push(face[0], face[i - 1], face[i]);
+        face.forEach((a, i) => {
+          const b = face[(i + 1) % face.length];
+          edges.set(Math.min(a, b) * points.length + Math.max(a, b), [a, b]);
+        });
       }
-    </script>
-  </head>
-  <body>
-    <header>
-      <div class="brand">
-        <svg
-          width="33"
-          height="34"
-          viewBox="0 0 36 36"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.3"
-        >
-          <path d="M2 29 9 6 18 22 27 6 34 29 24 21 18 32 12 21Z" />
-          <path d="M18 3 21 8 18 13 15 8Z" fill="currentColor" /></svg
-        >MetaArcane
-      </div>
-      <input id="name" aria-label="Character name" value="Vera" /><i
-        data-lucide="pencil"
-      ></i>
-      <div class="space"></div>
-      <button id="undo" title="Undo"><i data-lucide="undo-2"></i></button
-      ><button id="redo" title="Redo"><i data-lucide="redo-2"></i></button>
-      <div class="divider"></div>
-      <button id="load"><i data-lucide="folder-open"></i>Open</button
-      ><button id="save"><i data-lucide="save"></i>Save</button>
-      <button id="obj" title="Unrigged quad cage with UVs · geometry only">
-        Cage OBJ
-      </button>
-      <button class="primary" id="export">
-        <i data-lucide="box"></i>Export GLB
-      </button>
-    </header>
-    <main>
-      <nav></nav>
-      <aside>
-        <div id="panel"></div>
-        <footer>
-          <button id="random"><i data-lucide="dices"></i>Randomize</button
-          ><button id="reset" title="Reset character">
-            <i data-lucide="rotate-ccw"></i>
-          </button>
-        </footer>
-      </aside>
-      <section>
-        <div id="board" hidden>
-          <img draggable="false" alt="Pinned reference" />
-          <div>
-            <button id="changeRef" title="Choose reference">
-              <i data-lucide="image-plus"></i></button
-            ><button id="refReset" title="Reset reference">
-              <i data-lucide="scan"></i></button
-            ><button id="unpin" title="Close comparison">
-              <i data-lucide="x"></i>
-            </button>
-          </div>
-        </div>
-        <div id="viewport"></div>
-        <div class="views">
-          <button id="portrait" class="active">Portrait</button
-          ><button id="full">Full body</button
-          ><button id="compare"><i data-lucide="columns-2"></i>Compare</button>
-        </div>
-        <div class="tools">
-          <button id="clay" title="Clay · inspect planes">
-            <i data-lucide="hexagon"></i></button
-          ><button id="center" title="Center front">
-            <i data-lucide="scan"></i></button
-          ><button id="spin" title="Turntable">
-            <i data-lucide="rotate-3d"></i></button
-          ><button id="checker" title="UV checker">
-            <i data-lucide="grid-2x2"></i>
-          </button>
-          <button id="wire" title="Quad cage · triangles on legacy">
-            <i data-lucide="grid-3x3"></i></button
-          ><button id="light" title="Switch lighting">
-            <i data-lucide="sun"></i></button
-          ><button id="photo" title="Transparent PNG">
-            <i data-lucide="camera"></i>
-          </button>
-        </div>
-        <div class="stats">
-          <select id="base" aria-label="Base mesh">
-            <option value="fixed">Fixed cage</option>
-            <option value="legacy">Legacy</option></select
-          ><select id="lod" aria-label="Detail level">
-            <option value="0">LOD 0</option>
-            <option value="1">LOD 1</option>
-            <option value="2">LOD 2</option></select
-          ><span id="tris"></span>
-        </div>
-        <div id="status">Sculpting…</div>
-        <div class="dock">
-          <div class="caption">
-            EXPRESSION
-            <button id="play" title="Play expression reel">
-              <i data-lucide="play"></i>
-            </button>
-          </div>
-          <div id="poses"></div>
-        </div>
-      </section>
-    </main>
-    <input hidden type="file" id="file" />
-    <script type="module" src="studio.js"></script>
-  </body>
+      geo.setAttribute(
+        "position",
+        new T.Float32BufferAttribute(points.flat(), 3),
+      );
+      geo.setIndex(tri);
+      geo.computeVertexNormals();
+      const mesh = new T.Mesh(
+        geo,
+        new T.MeshStandardMaterial({
+          color:
+            name === "Head"
+              ? 0xc1c7cc
+              : name.startsWith("Eye")
+                ? 0xb4d7dd
+                : 0x8398a8,
+          roughness: 1,
+          side: T.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+        }),
+      );
+      const lines = new T.BufferGeometry();
+      lines.setAttribute("position", geo.attributes.position);
+      lines.setIndex([...edges.values()].flat());
+      mesh.add(
+        new T.LineSegments(lines, new T.LineBasicMaterial({ color: 0x101823 })),
+      );
+      scene.add(mesh);
+      objects.push(mesh);
+    }
+    const key = new T.DirectionalLight(0xfff5eb, 2);
+    key.position.set(-3, 4, 4);
+    scene.add(key, new T.HemisphereLight(0xedf6ff, 0x989ba7, 1.6));
+    const render = () => r.render(scene, cam);
+    const buttons = [...document.querySelectorAll("button")];
+    buttons.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          const a = ([0, 42, 90][i] * Math.PI) / 180;
+          cam.position.set(3 * Math.sin(a), 0, 3 * Math.cos(a));
+          cam.zoom = 1;
+          cam.updateProjectionMatrix();
+          orbit.target.set(0, 0, 0);
+          orbit.update();
+          buttons.forEach((x) => x.classList.toggle("active", x === b));
+          render();
+        }),
+    );
+    document.querySelectorAll("input").forEach(
+      (el, i) =>
+        (el.onchange = () => {
+          objects[1 + i * 2].visible = objects[2 + i * 2].visible = el.checked;
+          render();
+        }),
+    );
+    orbit.addEventListener("change", render);
+    orbit.addEventListener("start", () =>
+      buttons.forEach((x) => x.classList.remove("active")),
+    );
+    onresize = () => {
+      const a = innerWidth / innerHeight,
+        h = Math.max(0.615, 0.56 / a);
+      Object.assign(cam, { left: -a * h, right: a * h, top: h, bottom: -h });
+      cam.updateProjectionMatrix();
+      r.setSize(innerWidth, innerHeight);
+      render();
+    };
+    document.querySelector("span").textContent =
+      groups.Head.filter((f) => f.length === 4).length +
+      " head quads   ·   " +
+      groups.Head.filter((f) => f.length === 3).length +
+      " triangles";
+    buttons[1].click();
+    onresize();
+  </script>
 </html>
