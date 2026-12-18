@@ -35,3 +35,7 @@ All ten fitted pose sequences passed edge strain. The independent set failed wav
 Run python qa/blinks.py to sample the reduced face and eye geometry orthographically at 0.2 mm spacing. Test each eye at open, half and full blink across Stylize 0 and 95, eye size 0/50/100 and openness 0/50/100. Reject any visible globe sample at full closure or a non-decreasing visible area. This checks frontal visibility in the generator. Inspect angled renders separately for intersections and painted lash distortion.
 
 Run node qa/closeups.cjs local/Fixed.glb local/hero/lashes --eyes to render eyes.png with five stages of left-eye closure in painted and clay modes, front and oblique. Look for detached wing tips, color leaking between the lid and lash, or a visible iris at full closure. The fixed GLB stores both upper lash strips in the Brows mesh. External animation drivers should apply the Face weights to Brows as well.
+
+## Lower face comparison
+
+Run python qa/silhouette.py local/hero/before/hero.png local/hero/after/hero.png on paired outputs from qa/hero.cjs. Each sheet contains its own reference row. The three numbers are mean absolute pixel errors for frontal lower-face width, nose profile and mouth-to-chin profile in 280 px tiles. The profile is registered by median forehead depth. Keep camera, model scale and reference constant. The frontal silhouette includes any neck behind the jaw, and no outline test measures cheek relief or expression quality. Inspect clay and painted views as well.

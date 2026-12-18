@@ -177,6 +177,19 @@ def sculpt():
     d[:, 1] -= 0.44 * fall((y - 2.04) / 1.95) * smooth((z - 4) / 1.72)
     d[:, 1] += 0.2 * fall((y + 7.16) / 1.99) * smooth((z - 6) / 2)
     d[:, 0] -= 0.046 * x * smooth((y + 13) / 4) * smooth((-y - 4.2) / 3.4)
+    # Narrow dorsal plane, rising to a short projecting tip. Let the
+    # nostril rings move as a unit to retain the alar opening.
+    bridge = (
+        smooth((z - 8.2) / 1.5) * smooth((y + 3.65) / 1.7) * smooth((0.95 - y) / 1.4)
+    )
+    d[:, 2] -= bridge * (0.22 + 0.24 * smooth((a - 0.35) / 0.62))
+    tip = (
+        smooth((z - 9.4) / 1.99)
+        * smooth((y + 4.95) / 1.21)
+        * smooth((-y - 1.42) / 1.64)
+    )
+    d[:, 1] += 0.32 * tip
+    d[:, 2] += 0.16 * tip
     # Fair the transfer close to the tight alar loops, without changing the neutral mesh.
     return d
 
@@ -202,6 +215,39 @@ def fair_alar_offsets(d):
 
 
 fair_alar_offsets(PLANES)
+
+
+def cheek_planes():
+    x, y, z = REST.T
+    a = abs(x)
+    u = a + np.sign(x) * PLANES[:, 0]
+    v = y + PLANES[:, 1]
+    # The front plane turns into the temple along the descending malar ridge.
+    ridge = np.interp(v, [-8, -6, -4, -2, 0], [2.8, 3.55, 4.65, 5.18, 5.24])
+    plane = 8.87 - 0.28 * (u - 2.35) + 0.085 * (v + 3) - 1.07 * np.maximum(u - ridge, 0)
+    weight = (
+        smooth((a - 1.7) / 1.35)
+        * smooth((z - 3.7) / 2.5)
+        * smooth((-v - 0.92) / 1.45)
+        * smooth((v + 7.2) / 2.25)
+    )
+    weight *= smooth((6.9 - a) / 1.2) * (COMP == 0)
+    d = np.zeros_like(REST)
+    d[:, 2] = weight * 0.78 * np.clip(plane - z - PLANES[:, 2], -0.88, 0.55)
+    d[:, 0] = (
+        -0.058
+        * x
+        * smooth((a - 4.4) / 2.6)
+        * smooth((-y + 0.15) / 2.75)
+        * smooth((y + 9) / 3)
+        * smooth((z + 2) / 4)
+    )
+    for _ in range(2):
+        d[:cut] = 0.68 * d[:cut] + 0.32 * (average @ d[:cut])
+    return d
+
+
+CHEEK = cheek_planes()
 
 
 def deform(cfg):
@@ -306,6 +352,46 @@ def deform(cfg):
         * smooth((y + 10) / 5)
         * smooth((4 - y) / 4)
     )
+    # Broad cheek surface between the orbital rim and the mandibular angle.
+    # Use the same neutral landmarks for every identity so user edits stay additive.
+    p += style * CHEEK
+    cheek_mask = (
+        smooth((a[:cut] - 1.45) / 1.55)
+        * smooth((z[:cut] - 2.75) / 3.25)
+        * smooth((-y[:cut] - 1.15) / 1.05)
+        * smooth((y[:cut] + 8.45) / 2.4)
+    )
+    cheek_mask *= 1 - smooth((3.75 - a[:cut]) / 1.35) * smooth((-y[:cut] - 5.3) / 0.85)
+    for _ in range(5):
+        p[:cut] += (0.4 * style * cheek_mask[:, None]) * (average @ p[:cut] - p[:cut])
+    # Pull the jaw corners inward below the mouth. Raise the side of
+    # the mandible while keeping the chin pad and lower lip independent.
+    angle = (
+        style
+        * smooth((a - 1.7) / 2.45)
+        * smooth((-y - 6.4) / 3.55)
+        * smooth((y + 12.6) / 2.6)
+        * smooth((z + 2) / 3.5)
+    )
+    p[:, 0] -= 0.115 * angle * x
+    p[:, 1] += 0.4 * angle
+    pad = (
+        style
+        * smooth((-y - 8.5) / 1.8)
+        * smooth((y + 12.4) / 1.45)
+        * smooth((z - 6) / 2.5)
+    )
+    p[:, 2] -= pad * (0.14 + 0.23 * smooth((a - 1.25) / 1.6))
+    p[:, 1] -= 0.19 * pad * smooth((2.75 - a) / 1.7)
+    # Relax abrupt changes along the underside, excluding the lip seam.
+    contour = (
+        style
+        * smooth((-y[:cut] - 7.75) / 1.6)
+        * smooth((y[:cut] + 12.3) / 1.8)
+        * smooth((z[:cut] - 1.8) / 3.6)
+    )
+    for _ in range(4):
+        p[:cut] += 0.32 * contour[:, None] * (average @ p[:cut] - p[:cut])
     # Fair the welded transition with its original connectivity.
     influence = (smooth((y[:cut] + 20) / 4) * smooth((-y[:cut] - 11.6) / 2.2))[:, None]
     for _ in range(5):
@@ -498,13 +584,13 @@ def build(cfg, lod=0):
     )
     # Occlusion inside the nostril belongs to the folded-in surface.
     crease = smooth((0.95 - abs(a - 0.95)) / 0.51) * smooth(
-        (0.63 - abs(y + 4.45)) / 0.42
+        (0.82 - abs(y + 4.31)) / 0.47
     )
     c[outer] *= (
         1
         - 0.55
         * crease[outer]
-        * smooth((10.31 - z[outer]) / 0.51)
+        * smooth((10.54 - z[outer]) / 0.55)
         * smooth((z[outer] - 6.2) / 1.5)
     )[:, None]
     teeth = (COMP >= 2) & (COMP <= 33)

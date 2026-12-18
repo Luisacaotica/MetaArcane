@@ -169,7 +169,13 @@ def portrait(brush, freckles, iris, gaze, size, age):
         [159, 84, 107],
         0.24 * np.exp(-(((xx - 3.46) / 1.86) ** 2) - ((yy - 0.68) / 0.62) ** 2),
     )
-    im = cv2.GaussianBlur(im, (7, 7), 1.48)
+    # Preserve the crease and lower waterline through the second atlas resample.
+    sockets = np.clip((2.7 - abs(xx - 3.2)) / 0.9, 0, 1) * np.clip(
+        (2 - abs(yy)) / 0.75, 0, 1
+    )
+    soft = cv2.GaussianBlur(im, (7, 7), 1.48)
+    fine = cv2.GaussianBlur(im, (3, 3), 0.55)
+    im = np.uint8(soft + (fine.astype(float) - soft) * sockets[:, :, None])
     fade = np.clip((xx - 5.8) / 2, 0, 1)[:, :, None]
     fade = np.maximum(fade, np.clip((yy - 3.4) / 4, 0, 1)[:, :, None])
     fade = np.maximum(fade, np.clip((-yy - 9.1) / 2.3, 0, 1)[:, :, None])
@@ -199,7 +205,7 @@ def portrait(brush, freckles, iris, gaze, size, age):
         75,
     ]
     eye[np.hypot(dx - 0.29, dy - 0.19) < 0.072] = [235, 237, 238]
-    im[:106, 400:616] = cv2.GaussianBlur(eye.clip(0, 255).astype("uint8"), (7, 7), 1.37)
+    im[:106, 400:616] = cv2.GaussianBlur(eye.clip(0, 255).astype("uint8"), (3, 3), 0.52)
     im[:12, :12] = 255
     im[992:] = 255
     im[964:992] = np.uint8(
