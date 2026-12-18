@@ -95,3 +95,7 @@ New characters start with Bare hair. The full authoring master continues to driv
 ## Jaw motion
 
 The captured chin displacement faded out above the throat, folding the chin at full travel. Blend a hinge rotation into the lower face and test the exported midline at eleven weights. The fixed preview and CSV exporter multiply jawOpen by (1 - mouthClose). External live drivers must apply the same coupling. The standalone closure target provides only a small lip adjustment. Tongue travel is limited inside the shared oral mesh pending a separate articulated tongue.
+
+## Brow geometry
+
+Fixed exports now include a separate Brows mesh. Its raised ribbons follow the forehead using barycentric anchors on the reduced triangles. Face and Brows use the same morph order and share the animation sampler. Drive both meshes with the same weights in external live integrations. The unrigged OBJ remains the base cage only. To compare studio versions side by side, run server.py with --port 8766 for a second loopback instance.

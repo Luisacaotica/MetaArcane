@@ -38,30 +38,6 @@ def portrait(brush, freckles, iris, gaze, size, age):
 
     rng = np.random.default_rng(43)
     for s in [-1, 1]:
-        # Tapered arches and short ochre strokes at the brow roots.
-        stroke(
-            [
-                (0.89, 1.66),
-                (1.17, 2.29),
-                (2.27, 2.39),
-                (4.03, 2.95),
-                (4.7, 2.75),
-                (5.89, 1.54),
-                (4.24, 2.39),
-                (3.58, 2.32),
-                (1.7, 1.64),
-            ],
-            (53, 34, 45),
-        )
-        for j in range(34):
-            x = 1.06 + j * 0.101
-            y = 1.81 + 0.18 * (x - 1) + rng.uniform(-0.09, 0.09)
-            l = rng.uniform(0.35, 0.68)
-            stroke(
-                [(x, y), (x + 0.08, y + 0.04), (x + 0.16 * j / 10 - 0.1, y + l)],
-                (31, 20, 31) if j % 3 else (111, 78, 70),
-                0.31,
-            )
         stroke(
             [
                 (1.67, -0.32),

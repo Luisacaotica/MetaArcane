@@ -191,9 +191,13 @@ def export(meshes, bones, morphs, clip=None, couple_jaw=False):
             uv = np.full((len(p), 2), 0.004)
             uv[t == "skin"] = mesh.uv
             attrs["TEXCOORD_0"] = put(uv, "VEC2")
-        if name == "Face":
-            targets = morphs(p, t)
-            if clip:
+        if name == "Face" or hasattr(mesh, "targets"):
+            targets = mesh.targets if hasattr(mesh, "targets") else morphs(p, t)
+            if clip and hasattr(mesh, "targets"):
+                doc["animations"][0]["channels"].append(
+                    dict(sampler=0, target=dict(node=len(nodes), path="weights"))
+                )
+            elif clip:
                 from motion import read_clip
 
                 times, frames = read_clip(clip, list(targets))

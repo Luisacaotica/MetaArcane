@@ -67,7 +67,8 @@ const fs = require("node:fs"),
           ? model.getObjectByName("Face")
           : model.getObjectByProperty("isMesh", true);
         model.traverse((o) => {
-          if (o.isMesh && row && o !== face) o.visible = false;
+          if (o.isMesh && row && o !== face && o.name !== "Brows")
+            o.visible = false;
         });
         model.updateMatrixWorld(true);
         const geo = face.geometry;
@@ -109,6 +110,8 @@ const fs = require("node:fs"),
             .add(new T.Vector3(3 * Math.sin(a), 0, 3 * Math.cos(a)));
           camera.lookAt(center);
           face.material = col >= 4 ? dark : clay;
+          const brows = model.getObjectByName("Brows");
+          if (brows) brows.material = face.material;
           lines.visible = col === 3;
           renderer.setClearColor(col >= 4 ? 0xffffff : 0x343943);
           renderer.render(scene, camera);

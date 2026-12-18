@@ -59,8 +59,19 @@ class FixedMesh(unittest.TestCase):
         self.assertTrue(np.all(np.abs(DELTA).max(axis=(1, 2)) > 0))
         self.assertEqual(DELTA.shape[1:], REST.shape)
         self.assertEqual(doc["materials"][-1]["alphaMode"], "MASK")
-        self.assertEqual(len(doc["images"]), 3)
+        self.assertEqual(len(doc["images"]), 4)
         self.assertEqual(doc["meshes"][0]["extras"]["targetNames"], NAMES)
+        brows = doc["meshes"][1]
+        self.assertEqual(brows["name"], "Brows")
+        self.assertEqual(brows["extras"]["targetNames"], NAMES)
+        channels = doc["animations"][0]["channels"]
+        self.assertEqual(
+            [doc["nodes"][ch["target"]["node"]]["name"] for ch in channels],
+            ["Face", "Brows"],
+        )
+        for key in ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"]:
+            delta = a(brows["primitives"][0]["targets"][NAMES.index(key)]["POSITION"])
+            self.assertGreater(abs(delta).max(), 0.0001)
         # Check the actual exported profile. Area checks alone missed a
         # reversal between the lower lip and the chin during jaw travel.
         from cage import LOOKUP
@@ -93,7 +104,7 @@ class FixedMesh(unittest.TestCase):
         k = doc["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"]
         np.testing.assert_array_equal(a(k), names(k))
         print(
-            "GLB with 52 targets, 17 bones, identical UVs and three embedded textures."
+            "GLB with 52 targets, 17 bones, identical UVs and four embedded textures."
         )
 
 

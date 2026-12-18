@@ -153,7 +153,8 @@ function addCage(mesh) {
 }
 function materialView(o) {
   if (!o.isMesh) return;
-  if (cfg.fixed && o.name !== "Face") {
+  if (o.name === "Brows") o.visible = !checker && !wire;
+  else if (cfg.fixed && o.name !== "Face") {
     o.visible = !checker && !wire && !(clay && o.material.alphaTest > 0);
     return;
   }
@@ -223,6 +224,8 @@ async function refresh() {
       bytes = next;
       scene.add(model);
       face = model.getObjectByName("Face");
+      const brows = model.getObjectByName("Brows");
+      if (brows) brows.morphTargetInfluences = face.morphTargetInfluences;
       $("#obj").hidden = !cfg.fixed;
       if (cfg.fixed && face.geometry.index.count % 6 === 0) addCage(face);
       mixer = new T.AnimationMixer(model);

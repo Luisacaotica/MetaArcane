@@ -80,6 +80,8 @@ const fs = require("node:fs"),
         color: 0xbfbfbb,
         roughness: 0.94,
       });
+      const brows = model.getObjectByName("Brows");
+      const browMaterial = brows?.material;
       const original = face.material;
       const bones = face.skeleton.bones;
       const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 4);
@@ -103,6 +105,11 @@ const fs = require("node:fs"),
         model.traverse((o) => {
           if (o.isMesh) o.visible = o === face || mode === "paint";
         });
+        if (brows) {
+          brows.visible = mode !== "check";
+          brows.material = mode === "clay" ? clay : browMaterial;
+          brows.morphTargetInfluences = face.morphTargetInfluences;
+        }
         face.material =
           mode === "check" ? check : mode === "clay" ? clay : original;
         const at = model

@@ -509,7 +509,13 @@ def build(cfg, lod=0):
     png = bake(
         png, uv[atlas.LOOKUP].astype("f").tobytes(), atlas_ids[TF].astype("i").tobytes()
     )
-    meshes = {"Face": Surface(p, c, F, UV, png, weights)}
+    from brows import eyebrows
+
+    targets = expressions(cfg, p)
+    meshes = {
+        "Face": Surface(p, c, F, UV, png, weights),
+        "Brows": eyebrows(Surface, p, REST, TF, LOOKUP, targets),
+    }
     if cfg.get("cut", "Bare") != "Bare":
         from locks import hair
 
@@ -517,7 +523,7 @@ def build(cfg, lod=0):
     return export(
         meshes,
         bones,
-        lambda *_: expressions(cfg, p),
+        lambda *_: targets,
         cfg.get("clip"),
         couple_jaw=True,
     )

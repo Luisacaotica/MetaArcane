@@ -1,5 +1,5 @@
 import json
-import sys
+
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -92,7 +92,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if (
-            self.headers.get("Host") not in ("127.0.0.1:8765", "localhost:8765")
+            self.headers.get("Host")
+            not in (
+                f"127.0.0.1:{self.server.server_port}",
+                f"localhost:{self.server.server_port}",
+            )
             or self.headers.get("X-Studio") != "1"
         ):
             return self.send_error(403)
@@ -130,18 +134,27 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args()
+    port = args.port
+    if not 1 <= port <= 65535:
+        parser.error("Port must be between 1 and 65535")
+    url = f"http://127.0.0.1:{port}/"
     ThreadingHTTPServer.allow_reuse_address = False
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     except OSError:
         from urllib.request import urlopen
 
-        url = "http://127.0.0.1:8765/"
         if b"MetaArcane" not in urlopen(url, timeout=2).read(400):
             raise
-        if "--quiet" not in sys.argv:
+        if not args.quiet:
             webbrowser.open(url)
-        sys.exit(0)
-    if "--quiet" not in sys.argv:
-        webbrowser.open("http://127.0.0.1:8765")
+        raise SystemExit(0)
+    if not args.quiet:
+        webbrowser.open(url)
     server.serve_forever()
